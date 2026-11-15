@@ -1822,14 +1822,26 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
  ### @param is_aggregate_like
  ###        是否按聚合根模式处理，为 true 时自定义类型会递归生成构建方法，否则进行安全类型转换
  -->
-<#macro print_test_obj attr obj suffix="" is_aggregate_like=false>
-  private ${java.nameType(obj.name)}Query test${java.nameType(attr.name)}${suffix}() {
+<#macro print_test_obj attr obj index="" is_aggregate_like=false>
+  private ${java.nameType(obj.name)}Query test${java.nameType(attr.name)}<#if index != "">_${index}</#if>() {
     ${java.nameType(obj.name)}Query retVal = new ${java.nameType(obj.name)}Query();
 <#list obj.attributes as attr>
   <#if modelbase.is_attribute_system(attr)><#continue></#if>
   <#if !modelbase.is_aggregate_like(obj) && attr.type.collection><#continue></#if>
   <#if attr.constraint.defaultValue??><#continue></#if>
-  <#if attr.name == "state">
+  <#if attr.name == "id">
+    <#if index == "">
+      <#local idx = 0>
+    <#else>
+      <#local idx = index?number>
+    </#if>
+    <#local idx += 1>
+    <#if attr.type.name == "long" || attr.type.name == "id" || attr.constraint.domainType.name == "id" || attr.type.custom>
+    retVal.${modelbase4java.name_setter(attr)}(${idx}L); 
+    <#else>
+    retVal.${modelbase4java.name_setter(attr)}("${idx}"); 
+    </#if>
+  <#elseif attr.name == "state">
     retVal.setState("E");
   <#elseif attr.type.name == "datetime">
     retVal.${modelbase4java.name_setter(attr)}(Safe.safeTimestamp(${modelbase4java.test_json_value(attr)}));
@@ -1837,7 +1849,10 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
     <#if is_aggregate_like>
     retVal.set${java.nameType(attr.name)}(test${java.nameType(attr.name)}());
     <#else>
-    retVal.${modelbase4java.name_setter(attr)}(Safe.safe${modelbase4java.type_attribute_primitive(attr)}(${modelbase4java.test_json_value(attr)}));
+      <#local refObj = model.findObjectByName(attr.type.name)>
+      <#local refObjIdAttr = modelbase.get_id_attributes(refObj)?first>
+    <#--  retVal.${modelbase4java.name_setter(attr)}(Safe.safe${modelbase4java.type_attribute_primitive(attr)}(${modelbase4java.test_json_value(attr)}));  -->
+    retVal.${modelbase4java.name_setter(attr)}(1L);
     </#if>
   <#elseif attr.type.collection>
     retVal.${modelbase4java.name_getter(attr)}().addAll(test${java.nameType(attr.name)}());  
@@ -1847,6 +1862,12 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
     retVal.${modelbase4java.name_getter(attr)}().add("标签3"); 
   <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
     retVal.${modelbase4java.name_setter(attr)}(new ${java.nameType(attr.type.objectName)}Query());
+  <#elseif attr.isLabelled("reference") && attr.getLabelledOption("reference", "value") == "id">
+    <#if attr.type.name == "long">
+    retVal.${modelbase4java.name_setter(attr)}(1L); 
+    <#else>
+    retVal.${modelbase4java.name_setter(attr)}("1"); 
+    </#if>
   <#else>
     retVal.${modelbase4java.name_setter(attr)}(Safe.safe${modelbase4java.type_attribute_primitive(attr)}(${modelbase4java.test_json_value(attr)}));
   </#if>

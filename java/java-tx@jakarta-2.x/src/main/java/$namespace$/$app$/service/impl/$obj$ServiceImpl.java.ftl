@@ -560,6 +560,37 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
       row.set${java.nameType(typeObj.variable)}(q);
       retVal.getData().add(row);
     }
+      <#elseif typeObj.reference??>
+        <#assign leftObj = typeObj.reference.joinPredicates[0].leftObject>
+        <#assign rightObj = typeObj.reference.joinPredicates[0].rightObject>
+        <#assign leftAttr = typeObj.reference.joinPredicates[0].leftAttribute>
+        <#assign rightAttr = typeObj.reference.joinPredicates[0].rightAttribute>
+    // 处理这里
+    for (${java.nameType(obj.name)}Query row : retVal.getData()) {
+      ${java.nameType(leftObj.name)}Query base = row.get${java.nameType(typeObj.reference.joinPredicates[0].leftObjectAlias)}();
+      if (base == null) {
+        continue;
+      }
+      for (${java.nameType(typeObj.name)}Query child : ${java.nameVariable(typeObj.variable)}Queries) {
+        if (base.${modelbase4java.name_getter(leftAttr)}().equals(child.${modelbase4java.name_getter(rightAttr)}())
+        <#list typeObj.reference.joinPredicates as pred>
+          <#if pred?index == 0><#continue></#if>
+          <#assign leftAttr = pred.leftAttribute>
+          <#assign rightAttr = pred.rightAttribute>
+          <#if leftAttr.constantValue && leftAttr.type.name == "string">
+            && child.${modelbase4java.name_getter(rightAttr)}().equals("${leftAttr.value}")
+          <#elseif leftAttr.constantValue && leftAttr.type.name == "integer">
+            && child.${modelbase4java.name_getter(rightAttr)}().equals(${leftAttr.value})
+          <#else>
+            && child.${modelbase4java.name_getter(rightAttr)}().equals(child.${modelbase4java.name_getter(leftAttr)}())
+          </#if>
+        </#list>
+        ) {
+          row.set${java.nameType(typeObj.variable)}(child);
+          break;
+        }
+      }
+    }
       <#else>
         <#list flow.getParentsAndSiblings(typeObj) as childTypeObj>
           <#assign refObj = model.findObjectByName(childTypeObj.name)>

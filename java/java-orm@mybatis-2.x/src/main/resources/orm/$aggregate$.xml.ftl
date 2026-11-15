@@ -14,10 +14,31 @@
   <#if typeObj.reference??>
     <#assign predicate = typeObj.reference.joinPredicates[0]>
     <#assign leftObj = predicate.leftObject>
-    <#assign leftAttr = predicate.leftAttribute>
     <#assign rightObj = predicate.rightObject>
-    <#assign rightAttr = predicate.rightAttribute>
-    left join ${rightObj.persistenceName} ${modelbase.get_object_sql_alias(rightObj)} on ${modelbase.get_object_sql_alias(leftObj)}.${leftAttr.persistenceName} = ${modelbase.get_object_sql_alias(rightObj)}.${rightAttr.persistenceName} 
+    left join ${rightObj.persistenceName} ${modelbase.get_object_sql_alias(rightObj)}
+    <#list typeObj.reference.joinPredicates as pred>
+      <#assign leftAttr = pred.leftAttribute>
+      <#assign rightAttr = pred.rightAttribute>
+      <#assign sqlConj = "and">
+      <#if pred?index == 0>
+        <#assign sqlConj = " on">
+      </#if>
+      <#if rightAttr.constantValue>
+        <#if rightAttr.type.name == "string">
+          ${sqlConj} ${modelbase.get_object_sql_alias(leftObj)}.${leftAttr.persistenceName} = "${rightAttr.value}"
+        <#elseif rightAttr.type.name == "integer">
+           on ${modelbase.get_object_sql_alias(leftObj)}.${leftAttr.persistenceName} = ${rightAttr.value}
+        </#if>
+      <#elseif leftAttr.constantValue>
+        <#if leftAttr.type.name == "string">
+          ${sqlConj} ${modelbase.get_object_sql_alias(leftObj)}.${rightAttr.persistenceName} = "${leftAttr.value}"
+        <#elseif leftAttr.type.name == "integer">
+          ${sqlConj} ${modelbase.get_object_sql_alias(leftObj)}.${rightAttr.persistenceName} = ${leftAttr.value}
+        </#if>
+      <#else>
+          ${sqlConj} ${modelbase.get_object_sql_alias(leftObj)}.${leftAttr.persistenceName} = ${modelbase.get_object_sql_alias(rightObj)}.${rightAttr.persistenceName}
+      </#if>
+    </#list> 
   </#if>
 </#list>
   </sql>

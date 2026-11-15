@@ -63,9 +63,7 @@ public class ${java.nameType(obj.name)}Query extends AbstractQuery implements Se
   <#list obj.attributes as attr>
     <#if !attr.type.custom><#continue></#if>
     <#assign refObj = model.findObjectByName(attr.type.name)>
-
   public ${java.nameType(refObj.name)}Query to${java.nameType(refObj.name)}Query() {
-    <#--  ${java.nameType(refObj.name)}Query retVal = new ${java.nameType(refObj.name)}Query();  -->
     ${java.nameType(refObj.name)}Query retVal = get${java.nameType(attr.name)}();
     if (retVal == null) {
       retVal = new ${java.nameType(refObj.name)}Query();
@@ -84,12 +82,26 @@ public class ${java.nameType(obj.name)}Query extends AbstractQuery implements Se
       retVal.${modelbase4java.name_setter(leftAttr)}(get${java.nameType(typeObj.variable)}().${modelbase4java.name_getter(rightAttr)}());
       retVal.set${java.nameType(leftAttr.name)}(get${java.nameType(typeObj.variable)}());
     }
-        <#elseif rightObj.name == refObj.name && rightAttr.type.custom> 
+        <#elseif rightObj.name == refObj.name>
+          <#if rightAttr.type.custom> 
         <#-- 反向引用 B->A -->
     retVal.${modelbase4java.name_setter(rightAttr)}(${modelbase4java.name_getter(leftAttr, predicate.leftObjectAlias)}());
     if (get${java.nameType(typeObj.variable)}() != null) {
       retVal.${modelbase4java.name_setter(rightAttr)}(get${java.nameType(typeObj.variable)}().${modelbase4java.name_getter(leftAttr)}());
     }
+          <#else>
+            <#list typeObj.reference.joinPredicates as pred>
+              <#if pred.leftAttribute.constantValue && pred.leftAttribute.type.name == "long">
+    retVal.${modelbase4java.name_setter(pred.rightAttribute)}(${pred.leftAttribute.value}L);
+              <#elseif pred.leftAttribute.constantValue && pred.leftAttribute.type.name == "string">
+    retVal.${modelbase4java.name_setter(pred.rightAttribute)}("${pred.leftAttribute.value}");
+              <#else>
+    if (${modelbase4java.name_getter(pred.leftAttribute, pred.leftObjectAlias)}() != null) {
+      retVal.${modelbase4java.name_setter(pred.rightAttribute)}(${modelbase4java.name_getter(pred.leftAttribute, pred.leftObjectAlias)}());
+    }
+              </#if>
+            </#list>
+          </#if>
         </#if>
       <#else>
       </#if>

@@ -261,11 +261,11 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
     );
   }
 
-<@modelbase4java.print_test_obj attr=attr obj=collObj suffix="_0" />
+<@modelbase4java.print_test_obj attr=attr obj=collObj index="0" />
 
-<@modelbase4java.print_test_obj attr=attr obj=collObj suffix="_1" />
+<@modelbase4java.print_test_obj attr=attr obj=collObj index="1" />
 
-<@modelbase4java.print_test_obj attr=attr obj=collObj suffix="_2" />
+<@modelbase4java.print_test_obj attr=attr obj=collObj index="2" />
   </#if>
 </#list>
 }

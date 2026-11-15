@@ -2110,7 +2110,7 @@
   <#if attr.name == 'created_time'><#return true></#if>
   <#if attr.name == 'modifier_id'><#return true></#if>
   <#if attr.name == 'modifier_type'><#return true></#if>
-  <#if attr.isLabelled('reference')><#return true></#if>
+  <#--  <#if attr.isLabelled('reference')><#return true></#if>  -->
   <#return false>
 </#function>
 
