@@ -58,7 +58,7 @@ public class ReferenceServiceImpl implements ReferenceService {
   }
   
   @Override
-  public <T> List<T> findReferences(List<${pktype}> ids, String type) throws ServiceException {
+  public <T> List<T> findReferences(List<Object> ids, String type) throws ServiceException {
     switch(type) {
 <#assign printedObjs = {}>
 <#list model.objects as obj>
@@ -68,7 +68,7 @@ public class ReferenceServiceImpl implements ReferenceService {
   <#if (idAttrs?size > 1 || idAttrs?size == 0)><#continue></#if>
       case REF_${obj.name?upper_case}: {
         ${java.nameType(obj.name)}Query query = new ${java.nameType(obj.name)}Query();
-        query.${modelbase4java.name_getter(idAttrs[0])}s().addAll(ids);
+        query.${modelbase4java.name_getter(idAttrs[0])}s().addAll((List<${modelbase4java.type_attribute_primitive(idAttrs[0])}>)(List<?>)ids);
         return (List<T>)${java.nameVariable(obj.name)}Service.find${java.nameType(inflector.pluralize(obj.name))}(query);
       }
 </#list>

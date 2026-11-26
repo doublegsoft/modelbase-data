@@ -23,5 +23,5 @@ public interface ReferenceService {
   
   <T> T readReference(Object id, String type) throws ServiceException;
   
-  <T> List<T> findReferences(List<${pktype}> ids, String type) throws ServiceException;
+  <T> List<T> findReferences(List<Object> ids, String type) throws ServiceException;
 }
