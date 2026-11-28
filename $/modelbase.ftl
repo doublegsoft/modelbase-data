@@ -554,6 +554,72 @@
 </#function>
 
 <#--
+ ### 查找同时关联两个目标对象（ref1 和 ref2）的中间关联对象（Conjunction Object）。
+ ### <p>
+ ### 规则：遍历模型中的所有对象定义，检查对象属性中是否同时存在指向 ref1 和 ref2 的
+ ### 标识属性（identifiable），命中则返回该中间关联对象。
+ ###
+ ### 逻辑流程 (Logic Flow):
+ ### 1. 初始化匹配状态标记 found1、found2 为 false。
+ ### 2. 遍历 model.objects 中的每个模型对象（obj）：
+ ###    - 遍历 obj.attributes 中的每个属性（attr）：
+ ###      - 若 attr.identifiable 为 true 且类型名等于 ref1.name，标记 found1 = true。
+ ###      - 若 attr.identifiable 为 true 且类型名等于 ref2.name，标记 found2 = true。
+ ###    - 若当前 found1 与 found2 均为 true，立即返回该对象（obj）。
+ ###
+ ### @param ref1
+ ###        第一个目标引用模型对象（通过 ref1.name 进行类型匹配）
+ ### @param ref2
+ ###        第二个目标引用模型对象（通过 ref2.name 进行类型匹配）
+ ###
+ ### @return
+ ###        Object - 找到同时关联 ref1 与 ref2 的中间对象时返回该 obj；未找到时当前无显式返回值
+ -->
+<#function get_conjunction_between ref1 ref2>
+  <#local found1 = false>
+  <#local found2 = false>
+  <#list model.objects as obj>
+    <#list obj.attributes as attr>
+      <#if attr.identifiable && attr.type.name == ref1.name>
+        <#local found1 = true>
+      </#if>
+      <#if attr.identifiable && attr.type.name == ref2.name>
+        <#local found2 = true>
+      </#if>
+    </#list>
+    <#if found1 && found2>
+      <#return obj>
+    </#if> 
+  </#list>
+</#function>
+
+<#--
+ ### 查找中间关联对象（conjObj）中指向目标引用对象（refObj）的标识属性。
+ ### <p>
+ ### 规则：遍历中间关联对象的属性列表，匹配第一个同时满足“可识别（identifiable）”且
+ ### 类型名称与目标对象名称（refObj.name）一致的属性并返回。
+ ###
+ ### 逻辑流程 (Logic Flow):
+ ### 1. 遍历 conjObj.attributes 中的每个属性（attr）：
+ ###    - 若 attr.identifiable 为 true 且 attr.type.name == refObj.name，立即返回该属性（attr）。
+ ###
+ ### @param conjObj
+ ###        中间关联模型对象（Conjunction Object）
+ ### @param refObj
+ ###        目标引用模型对象（通过 refObj.name 进行类型匹配）
+ ###
+ ### @return
+ ###        Attribute - 找到匹配的关联属性时返回该 attr；未命中时当前无显式返回值
+ -->
+<#function get_conjunction_attribute conjObj refObj>
+  <#list conjObj.attributes as attr>
+    <#if attr.identifiable && attr.type.name == refObj.name>
+      <#return attr>
+    </#if>
+  </#list>
+</#function>
+
+<#--
  ### Gets json value for attribute.
  ###
  ### @param attr

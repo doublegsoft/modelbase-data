@@ -317,7 +317,7 @@ public class ${java.nameType(obj.name)}Query extends AbstractQuery implements Se
     ${java.nameVariable(typeObj.variable)}.forEach(q -> {
       ${java.nameType(collObj.name)}Query row = new ${java.nameType(collObj.name)}Query();
       row.${modelbase4java.name_setter(rightAttr)}(${modelbase4java.name_getter(leftAttr, predicate.leftObjectAlias)}());
-      row.${modelbase4java.name_setter(idAttrCompObj)}(q.${modelbase4java.name_getter(idAttrCompObj)}());
+      row.${modelbase4java.name_setter(rightAttr)}(q.${modelbase4java.name_getter(idAttrCompObj)}());
     });
     </#if>
     return retVal;
@@ -343,7 +343,10 @@ public class ${java.nameType(obj.name)}Query extends AbstractQuery implements Se
   public void from${java.nameType(collObj.name)}Queries(List<${java.nameType(collObj.name)}Query> queries) {
     <#if attrVar.type.componentType.name != collObj.name>
     queries.forEach(q -> {
-      ${java.nameVariable(typeObj.variable)}.add(q.get${java.nameType(attrVar.type.componentType.name)}());
+      <#list collObj.attributes as collObjAttr>
+        <#if attrVar.type.componentType.name != collObjAttr.name><#continue></#if>
+      ${java.nameVariable(typeObj.variable)}.add(q.get${java.nameType(collObjAttr.name)}());
+      </#list>
     });
     <#else>
     ${java.nameVariable(typeObj.variable)}.clear();

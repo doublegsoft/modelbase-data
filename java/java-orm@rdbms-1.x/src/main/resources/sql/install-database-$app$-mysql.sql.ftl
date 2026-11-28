@@ -50,6 +50,8 @@ create table ${obj.persistenceName} (
   ${("`" + attr.persistenceName + "`")?right_pad(24)} longtext<#if attr?index != attrNids?size - 1>,</#if>
       <#elseif domainType?starts_with('strings')>
   ${("`" + attr.persistenceName + "`")?right_pad(24)} varchar(${attr.type.length!"200"})<#if attr?index != attrNids?size - 1>,</#if>
+      <#elseif domainType?starts_with('path')>
+  ${("`" + attr.persistenceName + "`")?right_pad(24)} varchar(${attr.type.length})<#if attr?index != attrNids?size - 1>,</#if>
       <#elseif domainType == 'json' || domainType?starts_with('{')>
   ${("`" + attr.persistenceName + "`")?right_pad(24)} longtext<#if attr?index != attrNids?size - 1>,</#if>
       <#else>
@@ -70,6 +72,8 @@ alter table `${obj.persistenceName}` change `${attr.persistenceName}` `${attr.pe
         </#if>
       <#elseif domainType?starts_with('strings')>
 alter table `${obj.persistenceName}` change `${attr.persistenceName}` `${attr.persistenceName}` varchar(${attr.type.length!"200"})
+      <#elseif domainType?starts_with('path')>
+alter table `${obj.persistenceName}` change `${attr.persistenceName}` `${attr.persistenceName}` varchar(${attr.type.length})
       <#elseif domainType == 'json' || domainType?starts_with('{')>
 alter table `${obj.persistenceName}` change `${attr.persistenceName}` `${attr.persistenceName}` longtext   
       <#else>  
