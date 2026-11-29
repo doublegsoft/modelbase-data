@@ -736,9 +736,7 @@
       select 1 from ${obj.persistenceName} 
       where 1 = 1
 <#list idAttrs as idAttr>
-      <if test = "${modelbase.get_attribute_sql_name(idAttr)} != null">
       and ${idAttr.persistenceName}=${r"#{"}${modelbase.get_attribute_sql_name(idAttr)}}
-      </if>
 </#list>
     )
   </select>  

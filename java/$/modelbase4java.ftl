@@ -1912,6 +1912,8 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
     retVal.${modelbase4java.name_getter(attr)}().add("标签3"); 
   <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
     retVal.${modelbase4java.name_setter(attr)}(new ${java.nameType(attr.type.objectName)}Query());
+  <#elseif attr.constraint.domainType.name?starts_with("sequence")>
+    retVal.${modelbase4java.name_setter(attr)}(1);
   <#elseif attr.isLabelled("reference") && attr.getLabelledOption("reference", "value") == "id">
     <#if attr.type.name == "long">
     retVal.${modelbase4java.name_setter(attr)}(1L); 

@@ -232,11 +232,23 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
   </#list>
 </#if>
 <#if typeDef.persistence>
+  <#assign typeDefObj = typeDef.definition>
   <#------------------------------------------------------>
   <#-- 4. 插入或者更新主要对象的数据，方法末尾才调用对自身的保存 -->
   <#------------------------------------------------------>
     ${java.nameVariable(typeDef.name)} = ${java.nameType(typeDef.name)}Assembler.assemble${java.nameType(typeDef.name)}FromQuery(query);
     if (!existing) {
+  <#list typeDefObj.attributes as attr>
+    <#if attr.constraint.domainType.name?starts_with("sequence")>
+      List<Map<String,Object>> maxResults = ${java.nameVariable(typeDef.name)}DataAccess.selectAggregateOf${java.nameType(typeDef.name)}(query);
+      Integer maxSeq = 0;
+      if (maxResults != null && !maxResults.isEmpty() && maxResults.get(0).containsKey("${modelbase.get_attribute_sql_name(attr)}")) {
+        maxSeq = (Integer) maxResults.get(0).get("${modelbase.get_attribute_sql_name(attr)}");
+      }
+      maxSeq += 1;
+      ${java.nameVariable(typeDef.name)}.${modelbase4java.name_setter(attr)}(maxSeq);
+    </#if>
+  </#list>
       ${java.nameVariable(typeDef.name)}DataAccess.insert${java.nameType(typeDef.name)}(${java.nameVariable(typeDef.name)});
     } else {
       ${java.nameVariable(typeDef.name)}DataAccess.updatePartial${java.nameType(typeDef.name)}(${java.nameVariable(typeDef.name)});      
