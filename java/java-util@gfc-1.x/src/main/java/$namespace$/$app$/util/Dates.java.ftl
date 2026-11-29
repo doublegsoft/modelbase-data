@@ -9,10 +9,11 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAccessor;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.HashSet;
 
 /**
  * 日期工具类，支持 java.util.Date 和 java.time.* API。
@@ -73,17 +74,27 @@ public class Dates {
     return format(date, "yyyy-MM-dd HH:mm:ss");
   }
 
-  // ------------------ 解析 ------------------
-
   public static Date parseDate(String dateStr, String pattern) {
     if (dateStr == null || dateStr.trim().isEmpty()) {
       return null;
     }
     try {
-      LocalDateTime ldt = LocalDateTime.parse(dateStr, DateTimeFormatter.ofPattern(pattern));
-      return Date.from(ldt.atZone(ZoneId.systemDefault()).toInstant());
+      DateTimeFormatter formatter = DateTimeFormatter.ofPattern(pattern);
+      TemporalAccessor parsed = formatter.parseBest(
+        dateStr.trim(),
+        ZonedDateTime::from,
+        LocalDateTime::from,
+        LocalDate::from
+      );
+      if (parsed instanceof ZonedDateTime) {
+        return Date.from(((ZonedDateTime) parsed).toInstant());
+      }
+      if (parsed instanceof LocalDateTime) {
+        return Date.from(((LocalDateTime) parsed).atZone(ZoneId.systemDefault()).toInstant());
+      }
+      return Date.from(((LocalDate) parsed).atStartOfDay(ZoneId.systemDefault()).toInstant());
     } catch (DateTimeParseException e) {
-      throw new IllegalArgumentException("Cannot parse: " + dateStr);
+      throw new IllegalArgumentException("Cannot parse: " + dateStr, e);
     }
   }
 
@@ -140,6 +151,30 @@ public class Dates {
       return 0;
     }
     return ChronoUnit.DAYS.between(startDate, endDate);
+  }
+
+  // ------------------ 时长计算（秒） ------------------
+
+  /**
+   * 计算从 start 到当前时间的时长（单位：秒）
+   * 支持 Date / LocalDate / LocalDateTime / Instant / ZonedDateTime / OffsetDateTime
+   */
+  public static long duration(Object start) {
+    return duration(start, Instant.now());
+  }
+
+  /**
+   * 计算从 start 到 end 的时长（单位：秒）
+   * 支持 Date / LocalDate / LocalDateTime / Instant / ZonedDateTime / OffsetDateTime
+   * 若 start 为 null 返回 0；若 end 为 null，默认计算到当前时间
+   */
+  public static long duration(Object start, Object end) {
+    Instant startInstant = toInstant(start);
+    if (startInstant == null) {
+      return 0L;
+    }
+    Instant endInstant = end == null ? Instant.now() : toInstant(end);
+    return ChronoUnit.SECONDS.between(startInstant, endInstant);
   }
 
   // ------------------ 工作日计算 ------------------
@@ -207,6 +242,31 @@ public class Dates {
     }
     if (obj instanceof Instant) {
       return ((Instant) obj).atZone(ZoneId.systemDefault()).toLocalDate();
+    }
+    throw new IllegalArgumentException("Unsupported date type: " + obj.getClass().getName());
+  }
+
+  private static Instant toInstant(Object obj) {
+    if (obj == null) {
+      return null;
+    }
+    if (obj instanceof Instant) {
+      return (Instant) obj;
+    }
+    if (obj instanceof Date) {
+      return Instant.ofEpochMilli(((Date) obj).getTime());
+    }
+    if (obj instanceof LocalDateTime) {
+      return ((LocalDateTime) obj).atZone(ZoneId.systemDefault()).toInstant();
+    }
+    if (obj instanceof LocalDate) {
+      return ((LocalDate) obj).atStartOfDay(ZoneId.systemDefault()).toInstant();
+    }
+    if (obj instanceof ZonedDateTime) {
+      return ((ZonedDateTime) obj).toInstant();
+    }
+    if (obj instanceof OffsetDateTime) {
+      return ((OffsetDateTime) obj).toInstant();
     }
     throw new IllegalArgumentException("Unsupported date type: " + obj.getClass().getName());
   }

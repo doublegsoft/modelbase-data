@@ -259,7 +259,7 @@
   <#elseif attr.type.name == 'long'>
     <#return '"' + tatabase.number(0,100,0) + '"'>
   <#elseif attr.type.name == 'date'>
-    <#return '"' + tatabase.datetime() + '"'>
+    <#return '"' + tatabase.datetime()?substring(0,10) + '"'>
   <#elseif attr.type.name == 'datetime'>
     <#return '"' + tatabase.datetime() + '"'>
   <#elseif attr.type.custom>
@@ -487,6 +487,19 @@ ${""?left_pad(indent)}}
     <#if attr.type.name == "string" && !attr.type.custom && !attr.identifiable>
   
   protected ${modelbase4java.type_attribute_primitive(attr)} ${modelbase.get_attribute_sql_name(attr, prefix)}2;
+    <#elseif attr.type.name == "date" || attr.type.name == "datetime"><#-- 业务类型标签定义 -->
+      <#if attr.isLabelled("inception")>
+  
+  protected Boolean ${modelbase.get_attribute_sql_name(attr, prefix)}EffectiveOnly;
+      </#if>
+      <#if attr.isLabelled("expiry")>
+  
+  protected Boolean ${modelbase.get_attribute_sql_name(attr, prefix)}NotExpiredOnly;
+      </#if>
+      <#--  <#if attr.isLabelled("duration")>
+  
+  protected Long ${modelbase.get_attribute_sql_name(attr, prefix)}Duration;
+      </#if>  -->
     </#if>
     <#local processedAttrs += {modelbase.get_attribute_sql_name(attr, prefix):attr}>
     <#local processedAttrs += {attr.name:attr}>
@@ -637,6 +650,43 @@ ${""?left_pad(indent)}}
   public void set${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}2(${modelbase4java.type_attribute_primitive(attr)} ${modelbase.get_attribute_sql_name(attr, prefix)}2) {
     this.${modelbase.get_attribute_sql_name(attr, prefix)}2 = ${modelbase.get_attribute_sql_name(attr, prefix)}2;
   }
+    <#elseif attr.type.name == "date" || attr.type.name == "datetime">
+      <#if attr.isLabelled("inception")>
+
+  public Boolean get${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}Effective() {
+    return ${modelbase.get_attribute_sql_name(attr, prefix)}EffectiveOnly;
+  }
+  
+  public void set${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}Effective(Boolean ${modelbase.get_attribute_sql_name(attr, prefix)}EffectiveOnly) {
+    this.${modelbase.get_attribute_sql_name(attr, prefix)}EffectiveOnly = ${modelbase.get_attribute_sql_name(attr, prefix)}EffectiveOnly;
+  }
+      </#if>
+      <#if attr.isLabelled("expiry")>
+
+  public Boolean is${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}NotExpiredOnly() {
+    return ${modelbase.get_attribute_sql_name(attr, prefix)}NotExpiredOnly;
+  }
+
+  public void set${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}NotExpiredOnly(Boolean ${modelbase.get_attribute_sql_name(attr, prefix)}NotExpiredOnly) {
+    this.${modelbase.get_attribute_sql_name(attr, prefix)}NotExpiredOnly = ${modelbase.get_attribute_sql_name(attr, prefix)}NotExpiredOnly;
+  }
+      </#if>
+      <#if attr.isLabelled("duration")>
+
+  public Long get${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}Duration() {
+    if (${modelbase.get_attribute_sql_name(attr, prefix)} == null) {
+      return null;
+    }
+    return Dates.duration(${modelbase.get_attribute_sql_name(attr, prefix)});
+  }
+
+  public Long get${java.nameType(modelbase.get_attribute_sql_name(attr, prefix))}Duration(Date start) {
+    if (${modelbase.get_attribute_sql_name(attr, prefix)} == null) {
+      return null;
+    }
+    return Dates.duration(${modelbase.get_attribute_sql_name(attr, prefix)}, start);
+  }
+      </#if>
     </#if>    
     <#local processedAttrs += {modelbase.get_attribute_sql_name(attr,prefix):attr}>
     <#local processedAttrs += {attr.name:attr}>

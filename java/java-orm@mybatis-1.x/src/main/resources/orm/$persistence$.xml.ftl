@@ -180,6 +180,21 @@
     and "${modelbase.get_object_sql_alias(attr.parent)}".${attr.persistenceName} <= ${r"#{"}${modelbase.get_attribute_sql_name(attr)}1}
     ]]>
     </if>
+    <#-- 日期类型的业务标签，effective and expiry -->
+    <#if attr.isLabelled("inception")>
+    <if test = "${modelbase.get_attribute_sql_name(attr)}EffectiveOnly != null and ${modelbase.get_attribute_sql_name(attr)}EffectiveOnly == true">
+    <![CDATA[
+    and "${modelbase.get_object_sql_alias(attr.parent)}".${attr.persistenceName} <= current_timestamp
+    ]]>
+    </if>
+    </#if>
+    <#if attr.isLabelled("expiry")>
+    <if test = "${modelbase.get_attribute_sql_name(attr)}NotExpiredOnly != null and ${modelbase.get_attribute_sql_name(attr)}NotExpiredOnly == true">
+    <![CDATA[
+    and "${modelbase.get_object_sql_alias(attr.parent)}".${attr.persistenceName} >= current_timestamp
+    ]]>
+    </if>
+    </#if>
     <#elseif attr.type.name == "int" || attr.type.name == "integer">
     <!-- 【${modelbase.get_attribute_label(attr)}】 -->
     <if test = "${modelbase.get_attribute_sql_name(attr)} != null">
@@ -210,11 +225,13 @@
     and "${modelbase.get_object_sql_alias(attr.parent)}".${attr.persistenceName} <= ${r"#{"}${modelbase.get_attribute_sql_name(attr)}1}
     ]]>
     </if>
-    <#elseif attr.constraint.domainType.name?starts_with("strings")>
-    <#-- nothing to do -->
-    <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
-    <#-- nothing to do -->
-    <#else>
+  <#elseif attr.constraint.domainType.name?starts_with("strings")>
+  <#-- nothing to do -->
+  <#elseif attr.constraint.domainType.name?starts_with("path")>
+  <#-- nothing to do -->
+  <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
+  <#-- nothing to do -->
+  <#else>
     <!-- 【${modelbase.get_attribute_label(attr)}】 -->
     <if test = "${modelbase.get_attribute_sql_name(attr)} != null">
     and "${modelbase.get_object_sql_alias(attr.parent)}".${attr.persistenceName} = ${r"#{"}${modelbase.get_attribute_sql_name(attr)}}
@@ -240,6 +257,9 @@
       </foreach>
     </if>
   </#if>
+  <#--  <#if attr.isLabelled("state")>
+  and "${modelbase.get_object_sql_alias(attr.parent)}".${attr.persistenceName} = '${attr.getLabelledOption("state","value")!"E"}'
+  </#if>  -->
 </#list>
 <#-- 处理集合属性的子查询 -->
 <#list obj.attributes as attr>
