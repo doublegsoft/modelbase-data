@@ -115,6 +115,50 @@ public class ${typename}DataAccessTest {
 </#if>
     }
   }
+<#list obj.attributes as attr>
+  <#if attr.name == "state">
+  
+  @Test 
+  public void test_enable${typename}() throws Exception {
+    try (SqlSession session = BaseDataAccessTest.getSessionFactory().openSession()) {
+      ${typename}DataAccess dao = session.getMapper(${typename}DataAccess.class);
+
+      ${typename} data = new ${typename}();
+<#if idAttrs?size == 1 && !idAttrs[0].type.custom>
+  <#list idAttrs as idAttr>
+      data.set${java.nameType(idAttr.name)}(<#if pktype == "Long">2L<#else>"2"</#if>);
+  </#list>    
+      dao.insert${typename}(data);
+      ${typename} entity = new ${typename}();
+  <#list idAttrs as idAttr>
+      entity.set${java.nameType(idAttr.name)}(<#if pktype == "Long">2L<#else>"2"</#if>);
+  </#list>      
+      dao.enable${typename}(entity);
+</#if>
+    }
+  }
+
+  @Test 
+  public void test_disable${typename}() throws Exception {
+    try (SqlSession session = BaseDataAccessTest.getSessionFactory().openSession()) {
+      ${typename}DataAccess dao = session.getMapper(${typename}DataAccess.class);
+
+      ${typename} data = new ${typename}();
+<#if idAttrs?size == 1 && !idAttrs[0].type.custom>
+  <#list idAttrs as idAttr>
+      data.set${java.nameType(idAttr.name)}(<#if pktype == "Long">2L<#else>"2"</#if>);
+  </#list>    
+      dao.insert${typename}(data);
+      ${typename} entity = new ${typename}();
+  <#list idAttrs as idAttr>
+      entity.set${java.nameType(idAttr.name)}(<#if pktype == "Long">2L<#else>"2"</#if>);
+  </#list>      
+      dao.disable${typename}(entity);
+</#if>
+    }
+  }
+  </#if>
+</#list>
   
   @Test 
   public void test_delete${typename}() throws Exception {

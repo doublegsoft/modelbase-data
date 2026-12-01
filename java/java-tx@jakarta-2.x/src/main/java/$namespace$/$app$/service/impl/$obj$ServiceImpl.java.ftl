@@ -56,15 +56,9 @@ ${java.license(license)}
 </#macro>
 package <#if namespace??>${namespace}.</#if>${app.name}.service.impl;
 
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.Set;
-import java.util.HashSet;
 import java.math.BigDecimal;
 import java.io.Serializable;
-import java.util.Date;
+import java.util.*;
 import java.sql.Timestamp;
 import jakarta.inject.*;
 import jakarta.transaction.*;
@@ -78,6 +72,7 @@ import <#if namespace??>${namespace}.</#if>${app.name}.dto.payload.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.dao.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.service.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.service.valid.*;
+import <#if namespace??>${namespace}.</#if>${app.name}.dsa.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.util.*;
 
 /**
@@ -85,6 +80,15 @@ import <#if namespace??>${namespace}.</#if>${app.name}.util.*;
  */
 @Named("<#if namespace??>${namespace}.</#if>${app.name}.service.${java.nameType(typeDef.name)}Service") 
 public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerService implements ${java.nameType(typeDef.name)}Service {
+<#------------->
+<#-- 特殊型态 -->    
+<#------------->
+<#if obj.isLabelled("tree")>
+
+  private static final List<${java.nameType(obj.name)}Query> hierarchical${java.nameType(inflector.pluralize(obj.name))} = new ArrayList<>();
+
+  private static final List<${java.nameType(obj.name)}Query> plain${java.nameType(inflector.pluralize(obj.name))} = new ArrayList<>();
+</#if>
 <#if obj.isLabelled("composite")><#-- FIXME: 是不是最好的设计 -->
 
   @Inject
@@ -774,4 +778,6 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
     return retVal.getData().get(0);
   }
 </#list>  
+<#include "/$/impl/TreeServiceImpl.methods.ftl">
+<#include "/$/impl/GraphServiceImpl.methods.ftl">
 }

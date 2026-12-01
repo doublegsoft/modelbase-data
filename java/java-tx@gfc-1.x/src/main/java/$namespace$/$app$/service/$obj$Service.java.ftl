@@ -305,7 +305,7 @@ public interface ${typename}Service {
 <#--------------->
 <#-- 可运算属性 -->    
 <#--------------->   
-<#list obj.attributes as attr>
+<#--  <#list obj.attributes as attr>
   <#if attr.isLabelled("incrementable")>
   
   void increment${java.nameType(attr.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}, int value) throws ServiceException;
@@ -322,5 +322,14 @@ public interface ${typename}Service {
   
   void divide${java.nameType(attr.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}, BigDecimal value) throws ServiceException;
   </#if>
-</#list>
+</#list>  -->
+<#------------->
+<#-- 特殊型态 -->    
+<#------------->   
+<#if obj.isLabelled("tree")>
+
+  List<${java.nameType(obj.name)}Query> findHierarchical${java.nameType(inflector.pluralize(obj.name))}() throws ServiceException;
+
+  ${java.nameType(obj.name)}Query findHierarchical${java.nameType(obj.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])})  throws ServiceException;
+</#if>
 }

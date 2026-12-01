@@ -805,7 +805,7 @@
       <#return typebase.typename(attr.type.name, language, 'String')>
     </#if>
   </#if>
-  <#stop attr.parent.name + '[' + attr.name + ']是集合函数，如果作为关联属性的基本类型，请检查模型。'>
+  <#stop attr.parent.name + '[' + attr.name + ']是集合类型或者类型不可识别，如果作为关联属性的基本类型，请检查模型。'>
 </#function>
 
 <#function name_variable any>

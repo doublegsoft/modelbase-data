@@ -421,51 +421,6 @@
     <include refid="groupBy${java.nameType(obj.name)}"/>
     <include refid="orderBy${java.nameType(obj.name)}"/>
   </select>
-<#-- 观察属性 -->  
-<#--
-<#assign existingAttrExprs = {}>
-<#list model.objects as checkingObj>
-  <#list checkingObj.attributes as checkingAttr>
-    <#if !checkingAttr.isLabelled("observer")><#continue></#if>
-    <#assign operator = checkingAttr.getLabelledOptions("observer")["operator"]>
-    <#assign attrexpr = checkingAttr.getLabelledOptions("observer")["attribute"]>
-    <#if existingAttrExprs[attrexpr]??><#continue></#if>
-    <#assign existingAttrExprs += {attrexpr:attrexpr}>
-    <#if attrexpr?contains("(") && attrexpr?ends_with(")")>
-      <#assign attrname = attrexpr?substring(attrexpr?index_of("(")+1,attrexpr?index_of(")"))>
-      <#if checkingAttr.type.name == obj.name && model.findAttributeByNames(checkingAttr.type.name, attrname)??>
-        <#assign observableAttr = model.findAttributeByNames(checkingAttr.type.name, attrname)>
-        <#assign observableIdAttr = modelbase.get_id_attributes(observableAttr.parent)[0]>
-        <#if operator == "max">
-      
-  <select id="selectMax${java.nameType(attrname)}Of${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(obj.name)}Query" resultType="java.util.HashMap">
-    select ${observableIdAttr.persistenceName}, max(${observableAttr.persistenceName}) 
-    from ${obj.persistenceName}
-    where 1 = 1
-    <include refid="where${java.nameType(obj.name)}"/>
-  </select>  
-        <#elseif operator == "min">
-    
-  <select id="selectMin${java.nameType(attrname)}Of${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}dto.payload.${java.nameType(obj.name)}Query" resultType="java.util.HashMap">
-    select ${observableIdAttr.persistenceName}, min(${observableAttr.persistenceName}) 
-    from ${obj.persistenceName}
-    where 1 = 1
-    <include refid="where${java.nameType(obj.name)}"/>
-  </select>  
-        <#elseif operator == "sum">
-    
-  <select id="selectSum${java.nameType(attrname)}Of${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(obj.name)}Query" resultType="${modelbase4java.type_attribute_primitive(observableAttr)}">
-    select sum(${observableAttr.persistenceName}) 
-    from ${obj.persistenceName}
-    where 1 = 1
-    <include refid="where${java.nameType(obj.name)}"/>
-  </select>                  
-        </#if>
-      </#if>
-    </#if>
-  </#list>
-</#list>
--->
 <#list obj.attributes as attr>
   <#if attr.isLabelled("comparable")>  
   
@@ -521,7 +476,18 @@
     <include refid="where${java.nameType(obj.name)}"/>
   </select>  
   </#if>  
-</#list> 
+</#list>
+
+  <select id="isExisting${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(obj.name)}Query"
+          resultType="java.lang.Boolean">
+    select exists (
+      select 1 from ${obj.persistenceName} 
+      where 1 = 1
+<#list idAttrs as idAttr>
+      and ${idAttr.persistenceName}=${r"#{"}${modelbase.get_attribute_sql_name(idAttr)}}
+</#list>
+    )
+  </select>
   
   <insert id="insert${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.poco.${java.nameType(obj.name)}">
     insert into ${obj.persistenceName} (
@@ -621,25 +587,6 @@
   </#if>    
 </#list>    
   </update>
-  
-  <delete id="delete${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.poco.${java.nameType(obj.name)}">
-    delete from ${obj.persistenceName} 
-    where 1 = 1
-<#list idAttrs as attr>
-  <#if attr.type.custom>
-    <if test="<@print_id idAttr=attr /> != null">
-      and ${attr.persistenceName} = ${r"#{"}<@print_id idAttr=attr />}
-    </if>  
-  <#else>
-    <if test="${java.nameVariable(attr.name)} != null">
-      and ${attr.persistenceName} = ${r"#{"}${java.nameVariable(attr.name)}}
-    </if>  
-  </#if>    
-</#list>   
-    <if test="<#list idAttrs as attr><#if (attr?index > 0)> and </#if><#if attr.type.custom><@print_id idAttr=attr /> == null<#else>${java.nameVariable(attr.name)} == null</#if></#list>">
-      and '没有任何主键传入' = '此种行为非常危险'
-    </if>
-  </delete>
 <#list obj.attributes as attr>
   <#if !attr.isLabelled("arithmeticable")><#continue></#if>
   
@@ -729,15 +676,23 @@
   </update>
   </#if>
 </#list>
-  
-  <select id="isExisting${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(obj.name)}Query"
-          resultType="java.lang.Boolean">
-    select exists (
-      select 1 from ${obj.persistenceName} 
-      where 1 = 1
-<#list idAttrs as idAttr>
-      and ${idAttr.persistenceName}=${r"#{"}${modelbase.get_attribute_sql_name(idAttr)}}
-</#list>
-    )
-  </select>  
+
+  <delete id="delete${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.poco.${java.nameType(obj.name)}">
+    delete from ${obj.persistenceName} 
+    where 1 = 1
+<#list idAttrs as attr>
+  <#if attr.type.custom>
+    <if test="<@print_id idAttr=attr /> != null">
+      and ${attr.persistenceName} = ${r"#{"}<@print_id idAttr=attr />}
+    </if>  
+  <#else>
+    <if test="${java.nameVariable(attr.name)} != null">
+      and ${attr.persistenceName} = ${r"#{"}${java.nameVariable(attr.name)}}
+    </if>  
+  </#if>    
+</#list>   
+    <if test="<#list idAttrs as attr><#if (attr?index > 0)> and </#if><#if attr.type.custom><@print_id idAttr=attr /> == null<#else>${java.nameVariable(attr.name)} == null</#if></#list>">
+      and '没有任何主键传入' = '此种行为非常危险'
+    </if>
+  </delete>
 </mapper>
