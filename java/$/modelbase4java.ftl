@@ -150,7 +150,7 @@
  ###        the test value for java language
  #-->
 <#function test_unit_value attr>
-  <#local val = tatabase.value(attr.constraint.domainType?string, '', language)>
+  <#local val = tatabase.value(attr)>
   <#local typestr = attr.constraint.domainType?string>
   <#if attr.isLabelled("reference") && attr.getLabelledOptions("reference")["value"] = "id">
     <#return '"123456"'>

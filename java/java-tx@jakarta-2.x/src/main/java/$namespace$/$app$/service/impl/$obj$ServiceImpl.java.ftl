@@ -1,5 +1,6 @@
 <#import '/$/modelbase.ftl' as modelbase>
 <#import '/$/modelbase4java.ftl' as modelbase4java>
+<#include "/$/dsa/graph.ftl">
 <#if license??>
 ${java.license(license)}
 </#if>
@@ -72,7 +73,9 @@ import <#if namespace??>${namespace}.</#if>${app.name}.dto.payload.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.dao.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.service.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.service.valid.*;
-import <#if namespace??>${namespace}.</#if>${app.name}.dsa.*;
+<#if hasGraphMeta>
+import <#if namespace??>${namespace}.</#if>${java.nameNamespace(app.name)}.dsa.Graph;
+</#if>
 import <#if namespace??>${namespace}.</#if>${app.name}.util.*;
 
 /**
@@ -159,7 +162,7 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
       <#if modelbase.type_attribute_primitive(idAttr) != "Long"><#continue></#if>
     if (Strings.isBlank(${modelbase.get_attribute_sql_name(idAttr)})) {
       <#if idAttr.type.name == "long" || idAttr.type.name == "string">    
-      ${modelbase.get_attribute_sql_name(idAttr)} = IdGenerator.id();
+      ${modelbase.get_attribute_sql_name(idAttr)} = IdGenerator.id(${modelbase4java.type_attribute_primitive(idAttr)}.class);
       query.${modelbase4java.name_setter(idAttr)}(${modelbase.get_attribute_sql_name(idAttr)});
       </#if>     
       existing = false;
@@ -253,6 +256,12 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
       ${java.nameVariable(typeDef.name)}.${modelbase4java.name_setter(attr)}(maxSeq);
     </#if>
   </#list>
+  <#if idAttrs?size == 1 && !idAttrs[0].type.custom><#-- FIXME -->
+      if (${java.nameVariable(typeDef.name)}.get${java.nameType(idAttrs[0].name)}() == null) {
+        ${java.nameVariable(typeDef.name)}.set${java.nameType(idAttrs[0].name)}(IdGenerator.id(${modelbase4java.type_attribute_primitive(idAttrs[0])}.class));
+        query.${modelbase4java.name_setter(idAttrs[0])}(${java.nameVariable(typeDef.name)}.get${java.nameType(idAttrs[0].name)}());
+      }
+  </#if>
       ${java.nameVariable(typeDef.name)}DataAccess.insert${java.nameType(typeDef.name)}(${java.nameVariable(typeDef.name)});
     } else {
       ${java.nameVariable(typeDef.name)}DataAccess.updatePartial${java.nameType(typeDef.name)}(${java.nameVariable(typeDef.name)});      

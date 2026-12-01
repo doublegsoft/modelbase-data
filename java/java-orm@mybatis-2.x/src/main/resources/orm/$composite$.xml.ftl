@@ -171,7 +171,7 @@
     </if>
   </#if> 
   <#-- 树结构不参与进来 -->
-  <#if origAttr.identifiable || (origAttr.type.custom && origAttr.type.name != origAttr.parent.name) ||
+  <#--  <#if origAttr.identifiable || (origAttr.type.custom && origAttr.type.name != origAttr.parent.name) ||
        modelbase.is_masterless_detail_reference_attribute(attr)>
     <if test = "${inflector.pluralize(modelbase.get_attribute_sql_name(attr))} != null and ${inflector.pluralize(modelbase.get_attribute_sql_name(attr))}.size() > 0">
     and "${modelbase.get_object_sql_alias(origObj)}".${origAttr.persistenceName} in
@@ -179,7 +179,7 @@
       ${r"#{"}${origAttr.persistenceName}}
       </foreach>
     </if>
-  </#if>
+  </#if>  -->
 </#list>
   </sql>
   

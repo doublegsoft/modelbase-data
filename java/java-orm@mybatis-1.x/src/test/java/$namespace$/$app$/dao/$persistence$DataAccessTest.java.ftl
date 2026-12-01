@@ -77,6 +77,12 @@ public class ${typename}DataAccessTest {
       data.set${java.nameType(idAttr.name)}(<#if pktype == "Long">1L<#else>"1"</#if>);
     </#list>    
   </#if>
+  <#-- 必填项 -->
+  <#list obj.attributes as attr>
+    <#if attr.identifiable><#continue></#if>
+    <#if attr.constraint.nullable><#continue></#if>
+      data.set${java.nameType(attr.name)}(${modelbase4java.test_unit_value(attr)});
+  </#list>
       dao.insert${typename}(data);
       ${typename}Query query = new ${typename}Query();
   <#list idAttrs as idAttr>
@@ -98,7 +104,13 @@ public class ${typename}DataAccessTest {
 <#if idAttrs?size == 1 && !idAttrs[0].type.custom>
   <#list idAttrs as idAttr>
       data.set${java.nameType(idAttr.name)}(<#if pktype == "Long">2L<#else>"2"</#if>);
-  </#list>    
+  </#list> 
+  <#-- 必填项 -->
+  <#list obj.attributes as attr>
+    <#if attr.identifiable><#continue></#if>
+    <#if attr.constraint.nullable><#continue></#if>
+      data.set${java.nameType(attr.name)}(${modelbase4java.test_unit_value(attr)});
+  </#list>
       dao.insert${typename}(data);
       ${typename}Query query = new ${typename}Query();
   <#list idAttrs as idAttr>

@@ -1,8 +1,13 @@
 <#import '/$/modelbase.ftl' as modelbase>
 <#import '/$/modelbase4java.ftl' as modelbase4java>
+<#include "/$/dsa/graph.ftl">
 <#if license??>
 ${java.license(license)}
 </#if>
+<#assign typename = java.nameType(obj.name)>
+<#assign varname = java.nameVariable(obj.name)>
+<#assign idAttrs = modelbase.get_id_attributes(obj)>
+<#assign uniqueGroups = modelbase.group_unique_attributes(obj)>
 package <#if namespace??>${namespace}.</#if>${app.name}.service;
 
 import java.util.List;
@@ -16,11 +21,10 @@ import java.sql.Timestamp;
 
 import <#if namespace??>${namespace}.</#if>${app.name}.poco.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.dto.payload.*;
+<#if hasGraphMeta>
+import <#if namespace??>${namespace}.</#if>${java.nameNamespace(app.name)}.dsa.Graph;
+</#if>
 
-<#assign typename = java.nameType(obj.name)>
-<#assign varname = java.nameVariable(obj.name)>
-<#assign idAttrs = modelbase.get_id_attributes(obj)>
-<#assign uniqueGroups = modelbase.group_unique_attributes(obj)>
 /**
  * 【${modelbase.get_object_label(obj)}】存储事务化的服务规范。
  *
@@ -204,125 +208,6 @@ public interface ${typename}Service {
    */
   ${typename}Query find${typename}By<@modelbase4java.print_find_by_unique_name attrs=uniqueAttrs />(<@modelbase4java.print_find_by_unique_parameters attrs=uniqueAttrs />) throws ServiceException;
 </#list>
-<#---------------->
-<#-- 集合对象属性 -->    
-<#---------------->
-<#--  <#list obj.attributes as attr>
-  <#if !attr.type.collection><#continue></#if>
-  <#assign singular = attr.getLabelledOptions("name")["singular"]!attr.type.componentType.name>
-  <#assign collObj = model.findObjectByName(attr.type.componentType.name)>
-  <#assign collObjIdAttrs = modelbase.get_id_attributes(collObj)>
-  <#assign collTargetAttr = attr.directRelationship.targetAttribute>
-  <#assign one2many = false>
-  <#list collObj.attributes as collObjAttr>
-    <#if collObjAttr.type.name == obj.name>
-      <#assign one2many = true>
-      <#break>
-    </#if>
-  </#list>
-  <#if one2many == false>
-    <#if !model.findObjectByName(attr.getLabelledOptions("conjunction")["name"])??><#continue></#if>
-    <#assign collObj = model.findObjectByName(attr.getLabelledOptions("conjunction")["name"])>
-    <#assign collObjIdAttrs = modelbase.get_id_attributes(collObj)>
-  </#if>
-    
-  /**
-   * 添加一个【${modelbase.get_object_label(collObj)}】对象。
-   *
-   * @param query
-   *        【${modelbase.get_object_label(collObj)}】子查询对象  
-   *
-   * @return 仅携带标识数据的【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @throws ServiceException
-   *        发生任何错误，都抛出此类型异常
-   */
-  ${java.nameType(collObj.name)}Query add${java.nameType(singular)}(${java.nameType(collObj.name)}Query query) throws ServiceException;
-
-  /**
-   * 添加多个【${modelbase.get_object_label(collObj)}】对象。
-   *
-   * @param queries
-   *        【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @return 仅携带标识数据的【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @throws ServiceException
-   *        发生任何错误，都抛出此类型异常
-   */
-  List<${java.nameType(collObj.name)}Query> add${java.nameType(attr.name)}(List<${java.nameType(collObj.name)}Query> queries) throws ServiceException;
-      
-  /**
-   * 去掉一个【${modelbase.get_object_label(collObj)}】对象。
-   *
-   * @param query
-   *        【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @return 仅携带标识数据的【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @throws ServiceException
-   *        发生任何错误，都抛出此类型异常
-   */
-  ${java.nameType(collObj.name)}Query remove${java.nameType(singular)}(${java.nameType(collObj.name)}Query query) throws ServiceException;
-  
-  /**
-   * 去掉多个【${modelbase.get_object_label(collObj)}】对象。
-   *
-   * @param queries
-   *        【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @return 仅携带标识数据的【${modelbase.get_object_label(obj)}】查询对象
-   *
-   * @throws ServiceException
-   *        发生任何错误，都抛出此类型异常
-   */
-  List<${java.nameType(collObj.name)}Query> remove${java.nameType(attr.name)}(List<${java.nameType(collObj.name)}Query> queries) throws ServiceException;
-   
-  /**
-   * 去掉全部【${modelbase.get_object_label(collObj)}】对象。
-   *
-   * @param query
-   *        【${modelbase.get_object_label(obj)}】主查询对象
-   *
-   * @throws ServiceException
-   *        发生任何错误，都抛出此类型异常
-   */
-  void clear${java.nameType(attr.name)}(${java.nameType(obj.name)}Query query) throws ServiceException;
-  
-  /**
-   * 获得全部【${modelbase.get_object_label(collObj)}】对象。
-   *
-   * @param query
-   *        【${modelbase.get_object_label(obj)}】主查询对象
-   *
-   * @return 满足条件的【${modelbase.get_object_label(collObj)}】对象
-   *
-   * @throws ServiceException
-   *        发生任何错误，都抛出此类型异常
-   */
-  List<${java.nameType(collObj.name)}Query> get${java.nameType(attr.name)}(${java.nameType(obj.name)}Query query) throws ServiceException;
-</#list>  -->
-<#--------------->
-<#-- 可运算属性 -->    
-<#--------------->   
-<#--  <#list obj.attributes as attr>
-  <#if attr.isLabelled("incrementable")>
-  
-  void increment${java.nameType(attr.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}, int value) throws ServiceException;
-  </#if>
-  <#if attr.isLabelled("decrementable")>
-  
-  void decrement${java.nameType(attr.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}, int value) throws ServiceException;
-  </#if>
-  <#if attr.isLabelled("multipliable")>
-  
-  void multiply${java.nameType(attr.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}, BigDecimal value) throws ServiceException;
-  </#if>
-  <#if attr.isLabelled("divisible")>
-  
-  void divide${java.nameType(attr.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}, BigDecimal value) throws ServiceException;
-  </#if>
-</#list>  -->
 <#------------->
 <#-- 特殊型态 -->    
 <#------------->   
@@ -330,6 +215,43 @@ public interface ${typename}Service {
 
   List<${java.nameType(obj.name)}Query> findHierarchical${java.nameType(inflector.pluralize(obj.name))}() throws ServiceException;
 
-  ${java.nameType(obj.name)}Query findHierarchical${java.nameType(obj.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])})  throws ServiceException;
+  ${java.nameType(obj.name)}Query findHierarchical${java.nameType(obj.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}) throws ServiceException;
+</#if>
+<#if hasGraphMeta>
+  <#assign vertexType = java.nameType(vertexObj.name) />
+  <#assign edgeType = java.nameType(edgeObj.name) />
+  <#assign objIdType = modelbase4java.type_attribute_primitive(idAttrs[0]) />
+  <#assign objIdParam = modelbase.get_attribute_sql_name(idAttrs[0]) />
+
+  /**
+   * 根据标识查询并组装【${modelbase.get_object_label(obj)}】的 Graph 对象。
+   *
+   * @param ${objIdParam}
+   *        【${modelbase.get_attribute_label(idAttrs[0])}】
+   *
+   * @return Graph<${typename}Query, ${vertexType}Query, ${edgeType}Query> 图对象
+   *
+   * @throws ServiceException
+   *        发生任何错误，都抛出此类型异常
+   */
+  Graph<${typename}Query, ${vertexType}Query, ${edgeType}Query> findTopological${typename}(${objIdType} ${objIdParam}) throws ServiceException;
+</#if>
+<#if hasInstanceMeta>
+  <#assign instObjType = java.nameType(instObj.name) />
+  <#assign instVertexType = java.nameType(instVertexObj.name) />
+  <#assign instEdgeType = java.nameType(instEdgeObj.name) />
+
+  /**
+   * 根据当前模板图标识，实例化生成并保存【${modelbase.get_object_label(instObj)}】的 Graph 对象。
+   *
+   * @param ${objIdParam}
+   *        【${modelbase.get_attribute_label(idAttrs[0])}】
+   *
+   * @return Graph<${instObjType}Query, ${instVertexType}Query, ${instEdgeType}Query> 新建的实例图对象
+   *
+   * @throws ServiceException
+   *        发生任何错误，都抛出此类型异常
+   */
+  Graph<${instObjType}Query, ${instVertexType}Query, ${instEdgeType}Query> createTopological${instObjType}(${objIdType} ${objIdParam}) throws ServiceException;
 </#if>
 }
