@@ -116,6 +116,15 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
   private ${java.nameType(typeObj.name)}Service ${java.nameVariable(typeObj.name)}Service;
     <#continue>
   <#else>
+    <#if typeRefType == "CREF" && modelbase.is_aggregate_like(obj)>
+      <#assign aggregateAttr = obj.getAttribute(typeObj.variable)>
+      <#if aggregateAttr.isLabelled("conjunction")>
+        <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>
+  
+  @Inject
+  private ${java.nameType(sourceObj.name)}Service ${java.nameVariable(sourceObj.name)}Service;
+      </#if>
+    </#if>
 
   @Inject
   private ${java.nameType(typeObj.name)}Service ${java.nameVariable(typeObj.variable)}Service;
@@ -282,6 +291,38 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
 <#list flow.types as typeObj>
   <#assign typeRefType = typeDef.getReferenceType(typeObj)>
   <#if typeRefType != "CREF"><#continue></#if>
+  <#assign leftAttr = typeObj.getLeftAttributeFromReference()>
+  <#assign rightAttr = typeObj.getRightAttributeFromReference()>
+  <#--  ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();  -->
+  <#if obj.getAttribute(typeObj.variable)?? && obj.getAttribute(typeObj.variable).isLabelled("conjunction")><#-- conj对象关联 -->
+    <#assign aggregateAttr = obj.getAttribute(typeObj.variable)> 
+    <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>
+    <#assign sourceAttr = sourceObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","source_attribute"))>
+    <#assign targetObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
+    <#assign targetAttr = targetObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","target_attribute"))>
+    <#list sourceObj.attributes as attr>
+      <#if modelbase.get_aggregate_attribute(obj, attr.type.name)??>
+        <#assign aggRefAttr = modelbase.get_aggregate_attribute(obj, attr.type.name)>
+        <#if aggRefAttr.type.collection><#continue></#if>
+    <#-- FIXME: 不严谨 -->
+    ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
+    for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
+      ${java.nameType(sourceObj.name)}Query ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
+      ${java.nameType(sourceObj.name)}Query.setDefaultValues(${java.nameVariable(sourceObj.name)}Query, true);
+      ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(aggRefAttr.type.name)}Query.${modelbase4java.name_getter(aggRefAttr)}());
+      ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(modelbase.get_attribute_by_type(sourceObj, typeObj.definition.name)))}(row.${modelbase4java.name_getter(typeObj.definition.getIdentifiableAttribute())}());
+      ${java.nameVariable(sourceObj.name)}Service.save${java.nameType(sourceObj.name)}(${java.nameVariable(sourceObj.name)}Query);
+    }
+    <#--  List<${java.nameType(sourceObj.name)}Query> ${java.nameVariable(sourceObj.name)}Queries = ${java.nameVariable(sourceObj.name)}Service.find${java.nameType(inflector.pluralize(sourceObj.name))}(${java.nameVariable(sourceObj.name)}Query).getData();
+    for (${java.nameType(sourceObj.name)}Query row : ${java.nameVariable(sourceObj.name)}Queries) {
+      ${java.nameType(targetObj.name)}Query ${java.nameVariable(targetObj.name)}Query = new ${java.nameType(targetObj.name)}Query();
+      ${java.nameVariable(targetObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(targetAttr))}(row.${modelbase4java.name_getter(sourceAttr)}());
+      query.get${java.nameType(typeObj.variable)}().add(${java.nameVariable(targetObj.name)}Query);
+    }  -->
+        <#break>
+      </#if>
+    </#list>
+  </#if>
   <#assign collObj = model.findObjectByName(typeObj.definition.name)>
   <#-- 如果这个集合对象的属性中，非集合对象的属性引用了在这个方法中存在的 -->
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
@@ -387,25 +428,64 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
     ${java.nameVariable(typeObj.variable)}Query.${modelbase4java.name_setter(idAttr)}(query.get${java.nameType(typeObj.variable)}Id());
     ${java.nameVariable(typeObj.variable)}Query = ${java.nameVariable(typeObj.variable)}Service.get${java.nameType(typeObj.name)}(${java.nameVariable(typeObj.variable)}Query);
     retVal.set${java.nameType(typeObj.variable)}(${java.nameVariable(typeObj.variable)}Query);
+    query.set${java.nameType(typeObj.variable)}(${java.nameVariable(typeObj.variable)}Query);
     </#if>
   <#elseif typeRefType == "CREF">
     <#if modelbase.is_attribute_conjunction(obj, typeObj.variable)>
       <#assign leftAttr = typeObj.getLeftAttributeFromReference()>
       <#assign rightAttr = typeObj.getRightAttributeFromReference()>
-      <#if !modelbase.get_aggregate_attribute(obj, leftAttr.parent.name)??><#continue></#if>
-      <#assign aggregateAttr = modelbase.get_aggregate_attribute(obj, leftAttr.parent.name)>
-    ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
+      <#--  <#if !modelbase.get_aggregate_attribute(obj, leftAttr.parent.name)??><#continue></#if>  -->
+      <#assign aggregateAttr = obj.getAttribute(typeObj.variable)> 
+      <#if aggregateAttr.isLabelled("conjunction")><#-- conj对象关联 -->
+        <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>
+        <#assign sourceAttr = sourceObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","source_attribute"))>
+        <#assign targetObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
+        <#assign targetAttr = targetObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","target_attribute"))>
+        <#list sourceObj.attributes as attr>
+          <#if modelbase.get_aggregate_attribute(obj, attr.type.name)??>
+            <#assign aggRefAttr = modelbase.get_aggregate_attribute(obj, attr.type.name)>
+            <#if aggRefAttr.type.collection>
+              <#assign collObj = model.findObjectByName(aggRefAttr.type.componentType.name)>
+              <#assign collObjIdAttr = collObj.getIdentifiableAttribute()>
+    ${java.nameType(sourceObj.name)}Query ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
+    retVal.${modelbase4java.name_getter(aggRefAttr)}().forEach(row -> ${java.nameVariable(sourceObj.name)}Query.add${java.nameType(modelbase.get_attribute_sql_name(collObjIdAttr))}(row.${modelbase4java.name_getter(collObjIdAttr)}()));
+    ${java.nameVariable(sourceObj.name)}Query.setLimit(-1);
+    List<${java.nameType(sourceObj.name)}Query> ${java.nameVariable(sourceObj.name)}Queries = ${java.nameVariable(sourceObj.name)}Service.find${java.nameType(inflector.pluralize(sourceObj.name))}(${java.nameVariable(sourceObj.name)}Query).getData();
+    for (${java.nameType(sourceObj.name)}Query row : ${java.nameVariable(sourceObj.name)}Queries) {
+      ${java.nameType(targetObj.name)}Query ${java.nameVariable(targetObj.name)}Query = new ${java.nameType(targetObj.name)}Query();
+      ${java.nameVariable(targetObj.name)}Query.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(sourceAttr)}());
+      query.get${java.nameType(typeObj.variable)}().add(${java.nameVariable(targetObj.name)}Query);
+    }
+            <#elseif aggRefAttr.type.custom> 
+              <#assign refObj = model.findObjectByName(aggRefAttr.type.name)>
+              <#assign refObjIdAttr = refObj.getIdentifiableAttribute()>
+    ${java.nameType(sourceObj.name)}Query ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
+    ${java.nameVariable(sourceObj.name)}Query.${modelbase4java.name_setter(refObjIdAttr)}(${java.nameVariable(refObj.name)}Query.${modelbase4java.name_getter(refObjIdAttr)}());
+    ${java.nameVariable(sourceObj.name)}Query.setLimit(-1);
+    List<${java.nameType(sourceObj.name)}Query> ${java.nameVariable(sourceObj.name)}Queries = ${java.nameVariable(sourceObj.name)}Service.find${java.nameType(inflector.pluralize(sourceObj.name))}(${java.nameVariable(sourceObj.name)}Query).getData();
+    for (${java.nameType(sourceObj.name)}Query row : ${java.nameVariable(sourceObj.name)}Queries) {
+      ${java.nameType(targetObj.name)}Query ${java.nameVariable(targetObj.name)}Query = new ${java.nameType(targetObj.name)}Query();
+      ${java.nameVariable(targetObj.name)}Query.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(sourceAttr)}());
+      query.get${java.nameType(typeObj.variable)}().add(${java.nameVariable(targetObj.name)}Query);
+    }
+            </#if>
+            <#break>
+          </#if>
+        </#list>
+      </#if>
       <#if aggregateAttr.type.collection>
     // 获取【${modelbase.get_attribute_label(aggregateAttr)}】属性的集合数据
+    ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
     if (query.get${java.nameType(aggregateAttr.name)}() != null && !query.get${java.nameType(aggregateAttr.name)}().isEmpty()) {
       for (${java.nameType(aggregateAttr.type.componentType.name)}Query row : query.get${java.nameType(aggregateAttr.name)}()) {
-        ${java.nameVariable(typeObj.variable)}Query.add${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(row.${modelbase4java.name_getter(leftAttr)}());
+        ${java.nameVariable(typeObj.variable)}Query.add${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(row.${modelbase4java.name_getter(rightAttr.parent.getIdentifiableAttribute())}());
       }
       ${java.nameVariable(typeObj.variable)}Queries = ${java.nameVariable(typeObj.variable)}Service.find${java.nameType(inflector.pluralize(typeObj.name))}(${java.nameVariable(typeObj.variable)}Query).getData();
       retVal.from${java.nameType(typeObj.name)}Queries(${java.nameVariable(typeObj.variable)}Queries);
     }
       <#else>
-    // 获取【${modelbase.get_attribute_label(aggregateAttr)}】属性的数据
+    // 获取【${modelbase.get_attribute_label(aggregateAttr)}】属性的集合数据
+    ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
     if (query.get${java.nameType(aggregateAttr.name)}() != null && query.get${java.nameType(aggregateAttr.name)}().${modelbase4java.name_getter(leftAttr)}() != null) {
       ${java.nameVariable(typeObj.variable)}Query.set${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(query.get${java.nameType(aggregateAttr.name)}().${modelbase4java.name_getter(leftAttr)}());
       ${java.nameVariable(typeObj.variable)}Queries = ${java.nameVariable(typeObj.variable)}Service.find${java.nameType(inflector.pluralize(typeObj.name))}(${java.nameVariable(typeObj.variable)}Query).getData();

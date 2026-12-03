@@ -285,6 +285,30 @@
 </#function>
 
 <#--
+ ### 在对象中根据类型名称查找并获取匹配的自定义类型属性。
+ ### <p>
+ ### 遍历对象的所有属性，过滤掉非自定义类型的属性；
+ ### 当属性的类型名称（type.name）与传入的目标类型名称（typename）匹配时，返回该属性；
+ ### 若遍历结束未找到匹配项，则默认返回空。
+ ###
+ ### @param obj
+ ###        目标模型对象（包含属性列表 attributes）
+ ###
+ ### @param typename
+ ###        用于匹配的目标自定义类型名称
+ ###
+ ### @return 匹配到的属性定义对象；如果未匹配到则返回空
+ -->
+<#function get_attribute_by_type obj typename>
+  <#list obj.attributes as attr>
+    <#if !attr.type.custom><#continue></#if>
+    <#if attr.type.name == typename>
+      <#return attr>
+    </#if>
+  </#list>
+</#function>
+
+<#--
  ### Gets programming language type name according to the given type.
  ### <p>
  ### And supports both collection and non-collection types.
