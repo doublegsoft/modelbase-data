@@ -125,6 +125,127 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
   }
 
   @Test
+  public void test_13_save_and_resave_then_read() throws Exception {
+    clearData();
+    ${java.nameType(obj.name)}Service service = getContext().getBean(${java.nameType(obj.name)}Service.class); 
+    ${java.nameType(obj.name)}Query toSaveQuery = test${java.nameType(obj.name)}();
+    ${java.nameType(obj.name)}Query savedQuery = service.save${java.nameType(obj.name)}(toSaveQuery);
+    Assert.assertNotNull(savedQuery);
+<#if (obj.isLabelled("composite") && idAttrs?size > 0) || obj.isLabelled("persistence")>
+
+    // 首次读取验证
+    ${java.nameType(obj.name)}Query toFindQuery = new ${java.nameType(obj.name)}Query();
+  <#list idAttrs as idAttr>
+    <#if idAttr.type.name == "datetime"><#continue></#if>
+    toFindQuery.${modelbase4java.name_setter(idAttr)}(savedQuery.${modelbase4java.name_getter(idAttr)}());
+  </#list>
+    ${java.nameType(obj.name)}Query foundQuery = service.read${java.nameType(obj.name)}(toFindQuery);
+    Assert.assertNotNull(foundQuery);
+
+    // 删除集合对象中的元素后再次保存
+  <#list obj.attributes as attr>
+    <#if modelbase.is_attribute_system(attr)><#continue></#if>
+    <#if attr.type.collection && modelbase.is_attribute_direct(attr)>
+      <#if attr.type.componentType.custom>
+        <#assign collObj = model.findObjectByName(attr.type.componentType.name)>
+        <#if modelbase.is_aggregate_like(collObj)><#continue></#if>
+      </#if>
+    // 【${modelbase.get_attribute_label(attr)}】集合对象删除后记录预期数量
+    Assert.assertNotNull(foundQuery.${modelbase4java.name_getter(attr)}());
+      <#-- FIXME -->
+      <#if modelbase.is_aggregate_like(obj)>
+    Assert.assertTrue(foundQuery.${modelbase4java.name_getter(attr)}().size() > 0);
+    foundQuery.${modelbase4java.name_getter(attr)}().remove(0);
+      </#if>
+    int expected${java.nameType(attr.name)}Size = foundQuery.${modelbase4java.name_getter(attr)}().size();
+    </#if>
+  </#list>
+
+    ${java.nameType(obj.name)}Query resavedQuery = service.save${java.nameType(obj.name)}(foundQuery);
+    Assert.assertNotNull(resavedQuery);
+
+    // 再次读取并验证
+    ${java.nameType(obj.name)}Query resavedFoundQuery = service.read${java.nameType(obj.name)}(toFindQuery);
+    Assert.assertNotNull(resavedFoundQuery);
+
+  <#list obj.attributes as attr>
+    <#if modelbase.is_attribute_system(attr)><#continue></#if>
+    <#if attr.type.collection>
+      <#if modelbase.is_attribute_direct(attr)>
+        <#if attr.type.componentType.custom>
+          <#assign collObj = model.findObjectByName(attr.type.componentType.name)>
+          <#if modelbase.is_aggregate_like(collObj)><#continue></#if>
+        </#if>
+    // 【${modelbase.get_attribute_label(attr)}】集合对象数量验证
+    Assert.assertNotNull(resavedFoundQuery.${modelbase4java.name_getter(attr)}());
+    Assert.assertEquals(expected${java.nameType(attr.name)}Size, resavedFoundQuery.${modelbase4java.name_getter(attr)}().size());
+      </#if>
+      <#continue>
+    </#if>
+    <#if attr.constraint.defaultValue??><#continue></#if>
+    <#if attr.name?starts_with("parent")><#continue></#if>
+    <#if attr.type.name == "number">
+    Assert.assertEquals(0, foundQuery.${modelbase4java.name_getter(attr)}().compareTo(resavedFoundQuery.${modelbase4java.name_getter(attr)}()));
+    <#elseif attr.type.name == "datetime" || attr.type.name == "date">
+    Assert.assertTrue(isSameDate(foundQuery.${modelbase4java.name_getter(attr)}(), resavedFoundQuery.${modelbase4java.name_getter(attr)}()));
+    <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
+    // TODO: JSON
+    Assert.assertNotNull(resavedFoundQuery.${modelbase4java.name_getter(attr)}());
+    <#else>
+    Assert.assertEquals(foundQuery.${modelbase4java.name_getter(attr)}(), resavedFoundQuery.${modelbase4java.name_getter(attr)}());
+    </#if>
+  </#list>
+<#elseif modelbase.is_aggregate_like(obj)>
+  <#assign attrRoot = obj.attributes[0]>
+  <#assign idAttr = modelbase.get_aggregate_id(obj)?first>
+    // 首次读取验证
+    ${java.nameType(obj.name)}Query toFindQuery = new ${java.nameType(obj.name)}Query();
+    toFindQuery.set${java.nameType(attrRoot.name)}Id(savedQuery.get${java.nameType(attrRoot.name)}Id());
+    ${java.nameType(obj.name)}Query foundQuery = service.read${java.nameType(obj.name)}(toFindQuery);
+    Assert.assertNotNull(foundQuery);
+
+    // 删除集合对象中的元素后再次保存
+  <#list obj.attributes as attr>
+    <#if attr.type.collection>
+      <#assign collObj = model.findObjectByName(attr.type.componentType.name)>
+      <#if !modelbase.is_aggregate_like(collObj) && modelbase.is_attribute_direct(attr)>
+    // 【${modelbase.get_attribute_label(attr)}】集合对象删除后记录预期数量
+    Assert.assertNotNull(foundQuery.get${java.nameType(attr.name)}());
+    Assert.assertTrue(foundQuery.get${java.nameType(attr.name)}().size() > 0);
+    foundQuery.get${java.nameType(attr.name)}().remove(0);
+    int expected${java.nameType(attr.name)}Size = foundQuery.get${java.nameType(attr.name)}().size();
+      </#if>
+    </#if>
+  </#list>
+
+    ${java.nameType(obj.name)}Query resavedQuery = service.save${java.nameType(obj.name)}(foundQuery);
+    Assert.assertNotNull(resavedQuery);
+
+    // 再次读取并验证
+    ${java.nameType(obj.name)}Query resavedFoundQuery = service.read${java.nameType(obj.name)}(toFindQuery);
+    Assert.assertNotNull(resavedFoundQuery);
+  <#list obj.attributes as attr>
+    <#if attr.type.custom>
+      <#assign rootObj = model.findObjectByName(attr.type.name)>
+
+    // 【${modelbase.get_attribute_label(attr)}】对象数据验证
+    Assert.assertNotNull(resavedFoundQuery.get${java.nameType(attr.name)}());
+    ${java.nameType(rootObj.name)}Query found${java.nameType(attr.name)} = foundQuery.get${java.nameType(attr.name)}();
+    ${java.nameType(rootObj.name)}Query resaved${java.nameType(attr.name)} = resavedFoundQuery.get${java.nameType(attr.name)}();
+<@modelbase4java.print_assert_obj obj=rootObj expected="found"+java.nameType(attr.name) actual="resaved"+java.nameType(attr.name) indent=4 />    
+    <#elseif attr.type.collection>
+      <#assign collObj = model.findObjectByName(attr.type.componentType.name)>
+      <#if !modelbase.is_aggregate_like(collObj) && modelbase.is_attribute_direct(attr)>
+    // 【${modelbase.get_attribute_label(attr)}】集合对象数量验证
+    Assert.assertNotNull(resavedFoundQuery.get${java.nameType(attr.name)}());
+    Assert.assertEquals(expected${java.nameType(attr.name)}Size, resavedFoundQuery.get${java.nameType(attr.name)}().size());
+      </#if>
+    </#if>
+  </#list>
+</#if>    
+  }
+
+  @Test
   public void test_21_save_root_and_find() throws Exception {
     clearData();
     ${java.nameType(obj.name)}Service service = getContext().getBean(${java.nameType(obj.name)}Service.class);

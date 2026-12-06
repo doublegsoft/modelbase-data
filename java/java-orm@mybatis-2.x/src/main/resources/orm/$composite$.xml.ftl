@@ -189,7 +189,7 @@
   <select id="select${java.nameType(composite.name)}Query" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(composite.name)}Query" 
           resultType="${namespace}.${app.name}.dto.payload.${java.nameType(composite.name)}Query">
     select <include refid="column${java.nameType(composite.name)}"/>
-  <#assign origObj = model.findObjectByName(flow.types[0].name)>
+<#assign origObj = model.findObjectByName(flow.types[0].name)>
     from <#if databaseName??>${databaseName}.</#if>${origObj.persistenceName} "${modelbase.get_object_sql_alias(origObj)}"
     <include refid="join${java.nameType(composite.name)}"/>
     where 1 = 1
@@ -203,4 +203,57 @@
     where 1 = 1
     <include refid="where${java.nameType(composite.name)}"/>
   </select>
+<#-- TODO: 属性是number或者integer类型，支持统计运算等操作 -->
+<#assign arithAttrs = []>
+<#list obj.attributes as attr>
+  <#assign origAttr = model.findAttributeByNames(attr.getLabelledOptions("original")["object"], attr.getLabelledOptions("original")["attribute"])>
+  <#if origAttr.type.name != "number" && origAttr.type.name != "int" && origAttr.type.name != "integer"><#continue></#if>
+  <#assign arithAttrs += [origAttr]>
+</#list>
+<#if arithAttrs?size != 0>
+
+  <select id="selectAggregateOf${java.nameType(composite.name)}Query" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(composite.name)}Query">
+    select 
+  <#list obj.attributes as attr>
+    <#assign origAttr = model.findAttributeByNames(attr.getLabelledOptions("original")["object"], attr.getLabelledOptions("original")["attribute"])>
+    <#if attr.type.name == "number" || attr.type.name == "int" || attr.type.name == "integer"><#continue></#if>
+    <if test = "isGroupBy${java.nameType(modelbase.get_attribute_sql_name(attr))}">
+      ${modelbase.get_object_sql_alias(origAttr.parent)}.${origAttr.persistenceName} as ${modelbase.get_attribute_sql_name(attr)},
+    </if>
+  </#list>
+  <#list obj.attributes as attr>
+    <#assign origAttr = model.findAttributeByNames(attr.getLabelledOptions("original")["object"], attr.getLabelledOptions("original")["attribute"])>
+    <#if attr.type.name == "number" || attr.type.name == "int" || attr.type.name == "integer">
+    <if test = "sum${java.nameType(modelbase.get_attribute_sql_name(attr))} != null">
+      sum(${modelbase.get_object_sql_alias(origAttr.parent)}.${origAttr.persistenceName}) as sum${java.nameType(modelbase.get_attribute_sql_name(attr))},
+    </if>
+    <if test = "avg${java.nameType(modelbase.get_attribute_sql_name(attr))} != null">
+      avg(${modelbase.get_object_sql_alias(origAttr.parent)}.${origAttr.persistenceName}) as avg${java.nameType(modelbase.get_attribute_sql_name(attr))},
+    </if>
+    <if test = "max${java.nameType(modelbase.get_attribute_sql_name(attr))} != null">
+      max(${modelbase.get_object_sql_alias(origAttr.parent)}.${origAttr.persistenceName}) as max${java.nameType(modelbase.get_attribute_sql_name(attr))},
+    </if>
+    <if test = "min${java.nameType(modelbase.get_attribute_sql_name(attr))} != null">
+      min(${modelbase.get_object_sql_alias(origAttr.parent)}.${origAttr.persistenceName}) as min${java.nameType(modelbase.get_attribute_sql_name(attr))},
+    </if>
+    <if test = "count${java.nameType(modelbase.get_attribute_sql_name(attr))} != null">
+      count(${modelbase.get_object_sql_alias(origAttr.parent)}.${origAttr.persistenceName}) as count${java.nameType(modelbase.get_attribute_sql_name(attr))},
+    </if>
+    </#if>
+  </#list>
+    0
+    from <#if databaseName??>${databaseName}.</#if>${origObj.persistenceName} "${modelbase.get_object_sql_alias(origObj)}"
+    <include refid="join${java.nameType(composite.name)}"/>
+    where 1 = 1
+    <include refid="where${java.nameType(composite.name)}"/>
+    <trim prefix="group by" prefixOverrides=",">
+  <#list obj.attributes as attr>
+    <#if attr.type.name == "number" || attr.type.name == "int" || attr.type.name == "integer"><#continue></#if>
+      <if test = "isGroupBy${java.nameType(modelbase.get_attribute_sql_name(attr))} != null and isGroupBy${java.nameType(modelbase.get_attribute_sql_name(attr))} == true">
+      ,${modelbase.get_attribute_sql_name(attr)}
+      </if>
+  </#list>
+    </trim>
+  </select>
+</#if>
 </mapper>

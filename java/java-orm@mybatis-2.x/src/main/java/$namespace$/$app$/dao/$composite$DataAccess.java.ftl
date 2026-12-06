@@ -33,4 +33,5 @@ public interface ${java.nameType(composite.name)}DataAccess {
 
   long selectCountOf${java.nameType(composite.name)}Query(${java.nameType(composite.name)}Query query);
   
+  List<Map<String,Object>> selectAggregateOf${java.nameType(composite.name)}(${java.nameType(composite.name)}Query query);
 }
