@@ -31,10 +31,12 @@ ${java.license(license)}
     <#if !existings[sourceObjName]??>
       <#local existings += {sourceObjName: sourceObjName}>
     ${java.nameType(sourceObjName)}Query ${java.nameVariable(sourceObjName)}Query = null;
+    List<${java.nameType(sourceObjName)}Query> ${java.nameVariable(sourceObjName)}Queries = null;
     </#if>
     <#if !existings[targetObjName]??>
       <#local existings += {targetObjName: targetObjName}>
     ${java.nameType(targetObjName)}Query ${java.nameVariable(targetObjName)}Query = null;
+    List<${java.nameType(targetObjName)}Query> ${java.nameVariable(targetObjName)}Queries = null;
     </#if>
   </#list>
   <#local existings = {}>
@@ -47,7 +49,7 @@ ${java.license(license)}
     </#if>
     <#if existings[typeObj.variable]??><#continue></#if>
     List<${java.nameType(typeObj.name)}Query> ${java.nameVariable(typeObj.variable)}Queries = null;
-    <#local existings = {typeObj.variable: typeObj}>
+    <#local existings += {typeObj.variable: typeObj}>
   </#list>
   <#-- 对象标识参数 -->
   <#local existings = {}>
@@ -140,17 +142,19 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
       <#assign aggregateAttr = obj.getAttribute(typeObj.variable)>
       <#if aggregateAttr.isLabelled("conjunction")>
         <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>
-        <#if existings[sourceObj.name]??><#continue></#if>
+        <#if !existings[sourceObj.name]??>
+          <#assign existings += {sourceObj.name: sourceObj}>
 
   @Inject
   private ${java.nameType(sourceObj.name)}Service ${java.nameVariable(sourceObj.name)}Service;
-        <#assign existings += {sourceObj.name: sourceObj}>
+        </#if>
         <#assign targetObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
-        <#if existings[targetObj.name]??><#continue></#if>
+        <#if !existings[targetObj.name]??>
+          <#assign existings += {targetObj.name: targetObj}>
 
   @Inject
   private ${java.nameType(targetObj.name)}Service ${java.nameVariable(targetObj.name)}Service;
-        <#assign existings += {targetObj.name: targetObj}>
+        </#if>
       </#if>
     </#if>
     <#if !existings[typeObj.variable]??>

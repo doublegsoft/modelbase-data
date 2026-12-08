@@ -1,4 +1,4 @@
-/**
+  /**
    * 保存【${typeDef.label!""}】对象实例
    *
    * @param query
@@ -146,83 +146,85 @@
   <#if typeRefType != "CREF"><#continue></#if>
   <#assign leftAttr = typeObj.getLeftAttributeFromReference()>
   <#assign rightAttr = typeObj.getRightAttributeFromReference()>
-  <#if obj.getAttribute(typeObj.variable)?? && obj.getAttribute(typeObj.variable).isLabelled("conjunction")><#-- conj对象关联 -->
+  <#if obj.getAttribute(typeObj.variable)?? && obj.getAttribute(typeObj.variable).isLabelled("conjunction")>
+    <#-- conjunction关联走这里 -->
     <#assign aggregateAttr = obj.getAttribute(typeObj.variable)> 
     <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>
     <#assign sourceAttr = sourceObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","source_attribute"))>
-    <#assign targetObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
-    <#assign targetAttr = targetObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","target_attribute"))>
-    <#list sourceObj.attributes as attr>
-      <#if modelbase.get_aggregate_attribute(obj, attr.type.name)??>
-        <#assign aggRefAttr = modelbase.get_aggregate_attribute(obj, attr.type.name)>
-        <#if aggRefAttr.type.collection>
-          <#assign collObj = model.findObjectByName(aggRefAttr.type.componentType.name)>
+    <#assign conjObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
+    <#assign conjAttr = conjObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","target_attribute"))>
+    <#assign targetObj = model.findObjectByName(aggregateAttr.type.componentType.name)>
+    <#assign targetAttr = targetObj.getIdentifiableAttribute()>
+    <#if modelbase.get_aggregate_attribute(obj, sourceObj.name)??>
+      <#assign aggRefAttr = modelbase.get_aggregate_attribute(obj, sourceObj.name)>
+      <#if aggRefAttr.type.collection>
+        <#assign collObj = model.findObjectByName(aggRefAttr.type.componentType.name)>
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
       for (${java.nameType(collObj.name)}Query item : query.get${java.nameType(aggRefAttr.name)}()) {
-        ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
-        ${java.nameType(sourceObj.name)}Query.setDefaultValues(${java.nameVariable(sourceObj.name)}Query, true);
-        ${java.nameVariable(sourceObj.name)}Query.${modelbase4java.name_setter(sourceAttr)}(row.${modelbase4java.name_getter(targetAttr)}());
-        ${java.nameVariable(sourceObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(sourceObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
-        ${java.nameVariable(sourceObj.name)}Service.save${java.nameType(sourceObj.name)}(${java.nameVariable(sourceObj.name)}Query);
+        ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
+        ${java.nameType(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
+        ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(conjAttr)}(row.${modelbase4java.name_getter(targetAttr)}());
+        ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(conjObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
+        ${java.nameVariable(conjObj.name)}Service.save${java.nameType(conjObj.name)}(${java.nameVariable(conjObj.name)}Query);
       }
     }
-        <#elseif modelbase.get_attribute_by_type(sourceObj, typeObj.definition.name)??>
+      <#else>
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
-      ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
-      ${java.nameType(sourceObj.name)}Query.setDefaultValues(${java.nameVariable(sourceObj.name)}Query, true);
-      ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(modelbase.get_attribute_by_type(sourceObj, aggRefAttr.type.name).name)}Query.${modelbase4java.name_getter(aggRefAttr.parent.identifiableAttribute)}());
-      ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(modelbase.get_attribute_by_type(sourceObj, typeObj.definition.name)))}(row.${modelbase4java.name_getter(typeObj.definition.getIdentifiableAttribute())}());
-      ${java.nameVariable(sourceObj.name)}Service.save${java.nameType(sourceObj.name)}(${java.nameVariable(sourceObj.name)}Query);
+      ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
+      ${java.nameType(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
+      ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(modelbase.get_attribute_by_type(conjObj, aggRefAttr.type.name).name)}Query.${modelbase4java.name_getter(aggRefAttr.parent.identifiableAttribute)}());
+      ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(modelbase.get_attribute_by_type(conjObj, typeObj.definition.name)))}(row.${modelbase4java.name_getter(typeObj.definition.getIdentifiableAttribute())}());
+      ${java.nameVariable(conjObj.name)}Service.save${java.nameType(conjObj.name)}(${java.nameVariable(conjObj.name)}Query);
     }
-        </#if>
-        <#break>
       </#if>
-    </#list>
-  </#if>
-  <#assign collObj = model.findObjectByName(typeObj.definition.name)>
-  <#assign collIdAttr = collObj.getIdentifiableAttribute()>
-  <#assign collVar = java.nameVariable(typeObj.variable)>
-  <#assign collTypeName = java.nameType(typeObj.name)>
-  <#assign collPluralName = java.nameType(inflector.pluralize(typeObj.name))>
-  <#-- 确定子表指向当前根对象的外键字段 fkAttr -->
-  <#if modelbase.get_attribute_by_type(collObj, typeDef.name)??>
-    <#assign fkAttr = modelbase.get_attribute_by_type(collObj, typeDef.name)>
-  <#elseif idAttrs?? && (idAttrs?size > 0) && collObj.getAttribute(idAttrs[0].name)?? && idAttrs[0].name != collIdAttr.name>
-    <#assign fkAttr = collObj.getAttribute(idAttrs[0].name)>
-  <#elseif leftAttr?? && rightAttr??>
-    <#if collObj.getAttribute(rightAttr.name)?? && rightAttr.name != collIdAttr.name>
-      <#assign fkAttr = rightAttr>
-    <#elseif collObj.getAttribute(leftAttr.name)?? && leftAttr.name != collIdAttr.name>
-      <#assign fkAttr = leftAttr>
     </#if>
   </#if>
-  <#-- 如果这个集合对象的属性中，非集合对象的属性引用了在这个方法中存在的 -->
+  <#--  <#else>  -->
+    <#-- 直接关联走这里 -->
+    <#assign collObj = model.findObjectByName(typeObj.definition.name)>
+    <#assign collIdAttr = collObj.getIdentifiableAttribute()>
+    <#assign collVar = java.nameVariable(typeObj.variable)>
+    <#assign collTypeName = java.nameType(typeObj.name)>
+    <#assign collPluralName = java.nameType(inflector.pluralize(typeObj.name))>
+    <#-- 确定子表指向当前根对象的外键字段 fkAttr -->
+    <#if modelbase.get_attribute_by_type(collObj, typeDef.name)??>
+      <#assign fkAttr = modelbase.get_attribute_by_type(collObj, typeDef.name)>
+    <#elseif idAttrs?? && (idAttrs?size > 0) && collObj.getAttribute(idAttrs[0].name)?? && idAttrs[0].name != collIdAttr.name>
+      <#assign fkAttr = collObj.getAttribute(idAttrs[0].name)>
+    <#elseif leftAttr?? && rightAttr??>
+      <#if collObj.getAttribute(rightAttr.name)?? && rightAttr.name != collIdAttr.name>
+        <#assign fkAttr = rightAttr>
+      <#elseif collObj.getAttribute(leftAttr.name)?? && leftAttr.name != collIdAttr.name>
+        <#assign fkAttr = leftAttr>
+      </#if>
+    </#if>
+    <#-- 如果这个集合对象的属性中，非集合对象的属性引用了在这个方法中存在的 -->
     ${collVar}Queries = query.to${collTypeName}Queries();
-  <#list collObj.attributes as collAttr>
-    <#if !collAttr.type.custom><#continue></#if>
-    <#list flow.types as innerTypeObj>
-      <#if !innerTypeObj.collection || innerTypeObj.name != collAttr.type.name><#continue></#if>
-    <#--  ${java.nameVariable(innerTypeObj.variable)}Queries = query.to${java.nameType(innerTypeObj.name)}Queries();  -->
+    <#list collObj.attributes as collAttr>
+      <#if !collAttr.type.custom><#continue></#if>
+      <#list flow.types as innerTypeObj>
+        <#if !innerTypeObj.collection || innerTypeObj.name != collAttr.type.name><#continue></#if>
+        <#--  ${java.nameVariable(innerTypeObj.variable)}Queries = query.to${java.nameType(innerTypeObj.name)}Queries();  -->
     for (${collTypeName}Query row : ${collVar}Queries) {
       for (${java.nameType(innerTypeObj.name)}Query item : ${java.nameVariable(innerTypeObj.variable)}Queries) {
-        if (item.equalsWithoutId(row.get${java.nameType(collAttr.name)}())) {
+        if (item.${modelbase4java.name_getter(collAttr)}().equals(row.${modelbase4java.name_getter(collAttr)}())) {
           row.set${java.nameType(collAttr.name)}(item);
           break;
         }
       }
     }
+      </#list>
     </#list>
-  </#list>
     if (${collVar}Queries != null) {
       <#-- 1. 查询库里现有子集合（根对象已存在时才查库） -->
       java.util.Map<${modelbase4java.type_attribute_primitive(collIdAttr)}, ${collTypeName}Query> ${collVar}ExistingMap = new java.util.LinkedHashMap<>();
       if (existing) {
         ${collTypeName}Query ${collVar}FindCond = new ${collTypeName}Query();
-  <#if fkAttr?? && idAttrs?? && (idAttrs?size > 0)>
+    <#if fkAttr?? && idAttrs?? && (idAttrs?size > 0)>
         ${collVar}FindCond.${modelbase4java.name_setter(fkAttr)}(query.get${java.nameType(modelbase.get_attribute_sql_name(idAttrs[0]))}());
-  </#if>
+    </#if>
         java.util.List<${collTypeName}Query> ${collVar}ExistingList = ${collVar}Service.find${collPluralName}(${collVar}FindCond).getData();
         if (${collVar}ExistingList != null) {
           for (${collTypeName}Query existingItem : ${collVar}ExistingList) {
@@ -264,6 +266,7 @@
         ${collVar}Service.save${collTypeName}(insertRow);
       }
     }
+  <#--  </#if>  -->
 </#list>
     return query;   
   }

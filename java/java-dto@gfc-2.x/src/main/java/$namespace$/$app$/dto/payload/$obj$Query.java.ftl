@@ -321,21 +321,20 @@ public class ${java.nameType(obj.name)}Query extends AbstractQuery implements Se
     });
     </#if>
     return retVal;
-  <#else>
-    <#if typeObj.reference??>
+  <#else><#-- 检查可能的属性是否存在聚合对象中 -->
+    <#--  <#if typeObj.reference??>
       <#assign predicate = typeObj.reference.joinPredicates[0]>
       <#assign leftObj = predicate.leftObject>
       <#assign leftAttr = predicate.leftAttribute>
       <#assign rightObj = predicate.rightObject>
       <#assign rightAttr = predicate.rightAttribute>
       <#assign attrName = modelbase4java.name_getter(leftAttr, predicate.leftObjectAlias)>
-      <#-- 检查可能的属性是否存在聚合对象中 -->
       <#if modelbase.should_attribute_exist(obj, leftAttr)>
     ${java.nameVariable(typeObj.variable)}.forEach(q -> {
-      q.${modelbase4java.name_setter(rightAttr)}(${modelbase4java.name_getter(leftAttr, predicate.leftObjectAlias)}());
+      q.${modelbase4java.name_setter(leftAttr)}(${modelbase4java.name_getter(leftAttr, predicate.leftObjectAlias)}());
     });
       </#if>
-    </#if>
+    </#if>  -->
     return ${java.nameVariable(typeObj.variable)};
   </#if>
   }
