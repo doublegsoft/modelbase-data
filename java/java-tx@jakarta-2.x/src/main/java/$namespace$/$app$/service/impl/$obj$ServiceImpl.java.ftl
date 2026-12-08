@@ -16,13 +16,22 @@ ${java.license(license)}
   <#local existings = {}>
   <#list flow.types as typeObj>
     <#assign typeRefType = typeDef.getReferenceType(typeObj)>
-    <#if typeRefType == "XREF">
+    <#if typeRefType == "XREF" && !existings[typeObj.name]??>
+      <#local existings += {typeObj.name: typeObj}>
     ${java.nameType(typeObj.name)}Query ${java.nameVariable(typeObj.name)}Query = null;
+    List<${java.nameType(typeObj.name)}Query> ${java.nameVariable(typeObj.name)}Queries = null;
       <#continue>
     </#if>
-    <#if existings[typeObj.variable]??><#continue></#if>
+    <#if !existings[typeObj.variable]??>
+      <#local existings += {typeObj.variable: typeObj}>
     ${java.nameType(typeObj.name)}Query ${java.nameVariable(typeObj.variable)}Query = null;
-    <#local existings += {typeObj.variable: typeObj}>
+    List<${java.nameType(typeObj.name)}Query> ${java.nameVariable(typeObj.variable)}Queries = null;
+    </#if>
+    <#if !existings[typeObj.name]??>
+      <#local existings += {typeObj.name: typeObj}>
+    ${java.nameType(typeObj.name)}Query ${java.nameVariable(typeObj.name)}Query = null;
+    List<${java.nameType(typeObj.name)}Query> ${java.nameVariable(typeObj.name)}Queries = null;
+    </#if>
   </#list>
   <#list obj.attributes as attr>
     <#if !attr.isLabelled("conjunction") || !attr.getLabelledOption("conjunction","source_object")??><#continue></#if>
@@ -38,18 +47,6 @@ ${java.license(license)}
     ${java.nameType(targetObjName)}Query ${java.nameVariable(targetObjName)}Query = null;
     List<${java.nameType(targetObjName)}Query> ${java.nameVariable(targetObjName)}Queries = null;
     </#if>
-  </#list>
-  <#local existings = {}>
-  <#-- 集合对象数据变量 -->
-  <#list flow.types as typeObj>
-    <#assign typeRefType = typeDef.getReferenceType(typeObj)>
-    <#if typeRefType == "XREF">
-    List<${java.nameType(typeObj.name)}Query> ${java.nameVariable(typeObj.name)}Queries = null;
-      <#continue>
-    </#if>
-    <#if existings[typeObj.variable]??><#continue></#if>
-    List<${java.nameType(typeObj.name)}Query> ${java.nameVariable(typeObj.variable)}Queries = null;
-    <#local existings += {typeObj.variable: typeObj}>
   </#list>
   <#-- 对象标识参数 -->
   <#local existings = {}>

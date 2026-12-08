@@ -410,7 +410,7 @@
     where 1 = 1
     <include refid="where${java.nameType(obj.name)}"/>
   </select>
-  
+<#-- deprecated   
   <select id="selectAggregateOf${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(obj.name)}Query" resultType="java.util.HashMap">
     select
     <include refid="column${java.nameType(obj.name)}"/>
@@ -420,7 +420,19 @@
     <include refid="where${java.nameType(obj.name)}"/>
     <include refid="groupBy${java.nameType(obj.name)}"/>
     <include refid="orderBy${java.nameType(obj.name)}"/>
-  </select>
+  </select>  -->
+<#list obj.attributes as attr>
+  <#if !attr.persistenceName??><#continue></#if>
+  <#if attr.constraint.domainType.name?starts_with("sequence")>
+
+  <select id="selectMax${java.nameType(attr.name)}Of${java.nameType(obj.name)}" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(obj.name)}Query" resultType="Integer">
+    select max(${attr.persistenceName})
+    from <#if databaseName??>${databaseName}.</#if>${obj.persistenceName} "${modelbase.get_object_sql_alias(obj)}"
+    where 1 = 1
+    <include refid="where${java.nameType(obj.name)}"/>
+  </select> 
+  </#if>
+</#list>
 <#list obj.attributes as attr>
   <#if attr.isLabelled("comparable")>  
   

@@ -61,6 +61,7 @@
     ${java.nameVariable(typeObj.variable)}Query.set${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(query.${modelbase4java.name_getter(leftAttr, typeObj.variable)}());
     </#if>
     ${java.nameVariable(typeObj.variable)}Query = ${java.nameVariable(typeObj.variable)}Service.get${java.nameType(typeObj.name)}(${java.nameVariable(typeObj.variable)}Query);
+    ${java.nameVariable(typeObj.definition.name)}Query = ${java.nameVariable(typeObj.variable)}Query;
     retVal.from${java.nameType(typeObj.name)}Query(${java.nameVariable(typeObj.variable)}Query);
   <#elseif typeRefType == "PREF">
     <#if typeObj.reference??>
@@ -89,29 +90,35 @@
         <#assign sourceAttr = sourceObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","source_attribute"))>
         <#assign conjObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
         <#assign conjAttr = conjObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","target_attribute"))>
-        <#assign targetObj = model.findObjectByName(aggregateAttr.type.componentType.name)>
-        <#assign targetAttr = targetObj.getIdentifiableAttribute()>
+        <#if conjObj.name == aggregateAttr.type.componentType.name>
+          <#assign targetObj = conjObj>
+          <#assign targetAttr = conjAttr>
+        <#else>
+          <#assign targetObj = model.findObjectByName(aggregateAttr.type.componentType.name)>
+          <#assign targetAttr = targetObj.getIdentifiableAttribute()>
+        </#if>
         <#if modelbase.get_aggregate_attribute(obj, sourceObj.name)??>
           <#assign aggRefAttr = modelbase.get_aggregate_attribute(obj, sourceObj.name)>
           <#if aggRefAttr.type.collection>
             <#assign collObj = model.findObjectByName(aggRefAttr.type.componentType.name)>
-            <#assign collObjIdAttr = collObj.getIdentifiableAttribute()>
+            <#assign collObjIdAttr = collObj.identifiableAttribute>
+            <#assign conjObjCollAttr = modelbase.get_attribute_by_type(conjObj, collObj.name)>
     ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
     for (${java.nameType(collObj.name)}Query row : retVal.${modelbase4java.name_getter(aggRefAttr)}()) {
-      ${java.nameVariable(conjObj.name)}Query.add${java.nameType(modelbase.get_attribute_sql_name(collObjIdAttr))}(row.${modelbase4java.name_getter(collObjIdAttr)}());
+      ${java.nameVariable(conjObj.name)}Query.add${java.nameType(modelbase.get_attribute_sql_name(conjObjCollAttr))}(row.${modelbase4java.name_getter(collObjIdAttr)}());
     }
     ${java.nameVariable(conjObj.name)}Query.setLimit(-1);
     ${java.nameVariable(conjObj.name)}Queries = ${java.nameVariable(conjObj.name)}Service.find${java.nameType(inflector.pluralize(conjObj.name))}(${java.nameVariable(conjObj.name)}Query).getData();
     for (${java.nameType(conjObj.name)}Query row : ${java.nameVariable(conjObj.name)}Queries) {
       ${java.nameType(targetObj.name)}Query item = new ${java.nameType(targetObj.name)}Query();
-      item.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(sourceAttr)}());
+      item.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(conjObjCollAttr)}());
       query.get${java.nameType(typeObj.variable)}().add(item);
     }
           <#elseif aggRefAttr.type.custom> 
             <#assign refObj = model.findObjectByName(aggRefAttr.type.name)>
             <#assign refObjIdAttr = refObj.getIdentifiableAttribute()>
     ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
-    ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(refObjIdAttr)}(${java.nameVariable(refObj.name)}Query.${modelbase4java.name_getter(refObjIdAttr)}());
+    ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(aggRefAttr)}(${java.nameVariable(refObj.name)}Query.${modelbase4java.name_getter(refObjIdAttr)}());
     ${java.nameVariable(conjObj.name)}Query.setLimit(-1);
     ${java.nameVariable(conjObj.name)}Queries = ${java.nameVariable(conjObj.name)}Service.find${java.nameType(inflector.pluralize(conjObj.name))}(${java.nameVariable(conjObj.name)}Query).getData();
     for (${java.nameType(conjObj.name)}Query row : ${java.nameVariable(conjObj.name)}Queries) {

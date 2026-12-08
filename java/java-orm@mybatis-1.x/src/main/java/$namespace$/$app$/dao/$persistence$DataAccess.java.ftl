@@ -62,6 +62,13 @@ public interface ${typename}DataAccess {
   List<Map<String,Object>> selectAggregateOf${typename}(${typename}Query query);
   
   List<Map<String,Object>> select${typename}(${typename}Query query, RowBounds rowBounds);
+<#list obj.attributes as attr>
+  <#if !attr.persistenceName??><#continue></#if>
+  <#if attr.constraint.domainType.name?starts_with("sequence")>
+  
+  Integer selectMax${java.nameType(attr.name)}Of${java.nameType(obj.name)}(${typename}Query query);
+  </#if>
+</#list>
 <#-- 
  ### 含有state属性的自然带有【禁用】和【恢复】操作 
  -->

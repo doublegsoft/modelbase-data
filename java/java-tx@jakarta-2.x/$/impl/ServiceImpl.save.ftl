@@ -109,11 +109,8 @@
     if (!existing) {
   <#list typeDefObj.attributes as attr>
     <#if attr.constraint.domainType.name?starts_with("sequence")>
-      List<Map<String,Object>> maxResults = ${java.nameVariable(typeDef.name)}DataAccess.selectAggregateOf${java.nameType(typeDef.name)}(query);
-      Integer maxSeq = 0;
-      if (maxResults != null && !maxResults.isEmpty() && maxResults.get(0).containsKey("${modelbase.get_attribute_sql_name(attr)}")) {
-        maxSeq = (Integer) maxResults.get(0).get("${modelbase.get_attribute_sql_name(attr)}");
-      }
+      Integer maxSeq = ${java.nameVariable(typeDef.name)}DataAccess.selectMax${java.nameType(attr.name)}Of${java.nameType(typeDef.name)}(query);
+      maxSeq = maxSeq == null ? 0 : maxSeq;
       maxSeq += 1;
       ${java.nameVariable(typeDef.name)}.${modelbase4java.name_setter(attr)}(maxSeq);
     </#if>
@@ -153,33 +150,52 @@
     <#assign sourceAttr = sourceObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","source_attribute"))>
     <#assign conjObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>
     <#assign conjAttr = conjObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","target_attribute"))>
-    <#assign targetObj = model.findObjectByName(aggregateAttr.type.componentType.name)>
-    <#assign targetAttr = targetObj.getIdentifiableAttribute()>
-    <#if modelbase.get_aggregate_attribute(obj, sourceObj.name)??>
+    <#if conjObj.name == aggregateAttr.type.componentType.name>
+      <#assign targetObj = conjObj>
+      <#assign targetAttr = conjAttr>
+    <#else>
+      <#assign targetObj = model.findObjectByName(aggregateAttr.type.componentType.name)>
+      <#assign targetAttr = targetObj.getIdentifiableAttribute()>
+    </#if>
+    <#if modelbase.get_aggregate_attribute(obj, sourceObj.name)??><#-- 源头属性 -->
       <#assign aggRefAttr = modelbase.get_aggregate_attribute(obj, sourceObj.name)>
       <#if aggRefAttr.type.collection>
         <#assign collObj = model.findObjectByName(aggRefAttr.type.componentType.name)>
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
+        <#-- 本身就是value，所以不产生conj -->
+        <#--  <#if conjObj.name == targetObj.name>
+      ${java.nameVariable(conjObj.name)}Service.save${java.nameType(conjObj.name)}(row);
+        <#else>  -->
       for (${java.nameType(collObj.name)}Query item : query.get${java.nameType(aggRefAttr.name)}()) {
+        <#if conjObj.name == targetObj.name>
+        ${java.nameVariable(conjObj.name)}Query = row;
+        ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(conjObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
+        <#else>
         ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
         ${java.nameType(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
         ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(conjAttr)}(row.${modelbase4java.name_getter(targetAttr)}());
         ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(conjObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
+        </#if>
         ${java.nameVariable(conjObj.name)}Service.save${java.nameType(conjObj.name)}(${java.nameVariable(conjObj.name)}Query);
       }
+        <#--  </#if>  -->
     }
       <#else>
+        <#assign aggAttrRefObj = model.findObjectByName(aggRefAttr.type.name)>
+        <#assign aggAttrRefObjIdAttr = aggAttrRefObj.getIdentifiableAttribute()>
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
       ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
       ${java.nameType(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
-      ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(modelbase.get_attribute_by_type(conjObj, aggRefAttr.type.name).name)}Query.${modelbase4java.name_getter(aggRefAttr.parent.identifiableAttribute)}());
+      ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(modelbase.get_attribute_by_type(conjObj, aggRefAttr.type.name).name)}Query.${modelbase4java.name_getter(aggAttrRefObjIdAttr)}());
+        <#if modelbase.get_attribute_by_type(conjObj, typeObj.definition.name)??>
       ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(modelbase.get_attribute_by_type(conjObj, typeObj.definition.name)))}(row.${modelbase4java.name_getter(typeObj.definition.getIdentifiableAttribute())}());
+        </#if>
       ${java.nameVariable(conjObj.name)}Service.save${java.nameType(conjObj.name)}(${java.nameVariable(conjObj.name)}Query);
     }
-      </#if>
-    </#if>
+      </#if> <#-- if aggRefAttr.type.collection -->
+    </#if> <#-- if modelbase.get_aggregate_attribute(obj, sourceObj.name)?? -->
   </#if>
   <#--  <#else>  -->
     <#-- 直接关联走这里 -->
@@ -206,10 +222,10 @@
       <#if !collAttr.type.custom><#continue></#if>
       <#list flow.types as innerTypeObj>
         <#if !innerTypeObj.collection || innerTypeObj.name != collAttr.type.name><#continue></#if>
-        <#--  ${java.nameVariable(innerTypeObj.variable)}Queries = query.to${java.nameType(innerTypeObj.name)}Queries();  -->
+    ${java.nameVariable(innerTypeObj.variable)}Queries = query.to${java.nameType(innerTypeObj.name)}Queries();
     for (${collTypeName}Query row : ${collVar}Queries) {
       for (${java.nameType(innerTypeObj.name)}Query item : ${java.nameVariable(innerTypeObj.variable)}Queries) {
-        if (item.${modelbase4java.name_getter(collAttr)}().equals(row.${modelbase4java.name_getter(collAttr)}())) {
+        if (item.${modelbase4java.name_getter(innerTypeObj.identifiableAttribute)}().equals(row.${modelbase4java.name_getter(collAttr)}())) {
           row.set${java.nameType(collAttr.name)}(item);
           break;
         }
