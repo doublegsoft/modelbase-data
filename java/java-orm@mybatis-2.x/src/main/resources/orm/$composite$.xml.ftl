@@ -212,7 +212,8 @@
 </#list>
 <#if arithAttrs?size != 0>
 
-  <select id="selectAggregateOf${java.nameType(composite.name)}Query" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(composite.name)}Query">
+  <select id="selectAggregateOf${java.nameType(composite.name)}Query" parameterType="${namespace}.${app.name}.dto.payload.${java.nameType(composite.name)}Query"
+          resultType="${namespace}.${app.name}.dto.payload.${java.nameType(composite.name)}Query">
     select 
   <#list obj.attributes as attr>
     <#assign origAttr = model.findAttributeByNames(attr.getLabelledOptions("original")["object"], attr.getLabelledOptions("original")["attribute"])>

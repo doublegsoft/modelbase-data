@@ -160,19 +160,19 @@
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
       for (${java.nameType(collObj.name)}Query item : query.get${java.nameType(aggRefAttr.name)}()) {
-        ${java.nameType(sourceObj.name)}Query ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
+        ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
         ${java.nameType(sourceObj.name)}Query.setDefaultValues(${java.nameVariable(sourceObj.name)}Query, true);
         ${java.nameVariable(sourceObj.name)}Query.${modelbase4java.name_setter(sourceAttr)}(row.${modelbase4java.name_getter(targetAttr)}());
         ${java.nameVariable(sourceObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(sourceObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
         ${java.nameVariable(sourceObj.name)}Service.save${java.nameType(sourceObj.name)}(${java.nameVariable(sourceObj.name)}Query);
       }
     }
-        <#else>
+        <#elseif modelbase.get_attribute_by_type(sourceObj, typeObj.definition.name)??>
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
-      ${java.nameType(sourceObj.name)}Query ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
+      ${java.nameVariable(sourceObj.name)}Query = new ${java.nameType(sourceObj.name)}Query();
       ${java.nameType(sourceObj.name)}Query.setDefaultValues(${java.nameVariable(sourceObj.name)}Query, true);
-      ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(aggRefAttr.type.name)}Query.${modelbase4java.name_getter(aggRefAttr)}());
+      ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(modelbase.get_attribute_by_type(sourceObj, aggRefAttr.type.name).name)}Query.${modelbase4java.name_getter(aggRefAttr.parent.identifiableAttribute)}());
       ${java.nameVariable(sourceObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(modelbase.get_attribute_by_type(sourceObj, typeObj.definition.name)))}(row.${modelbase4java.name_getter(typeObj.definition.getIdentifiableAttribute())}());
       ${java.nameVariable(sourceObj.name)}Service.save${java.nameType(sourceObj.name)}(${java.nameVariable(sourceObj.name)}Query);
     }

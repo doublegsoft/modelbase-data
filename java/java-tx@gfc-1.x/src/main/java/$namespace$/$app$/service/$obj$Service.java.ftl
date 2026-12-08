@@ -254,4 +254,19 @@ public interface ${typename}Service {
    */
   Graph<${instObjType}Query, ${instVertexType}Query, ${instEdgeType}Query> createTopological${instObjType}(${objIdType} ${objIdParam}) throws ServiceException;
 </#if>
+<#if obj.isLabelled("composite")>
+
+  /**
+   * 查询【${modelbase.get_object_label(obj)}】合成对象的装配器。
+   *
+   * @param query
+   *        【${modelbase.get_object_label(obj)}】查询对象
+   *
+   * @return 查询满足条件【${modelbase.get_object_label(obj)}】合成对象的装配器
+   *
+   * @throws ServiceException
+   *        发生任何错误，都抛出此类型异常  
+   */
+  List<${java.nameType(obj.name)}Query> aggregate${java.nameType(inflector.pluralize(obj.name))}(${java.nameType(obj.name)}Query query) throws ServiceException;
+</#if>
 }
