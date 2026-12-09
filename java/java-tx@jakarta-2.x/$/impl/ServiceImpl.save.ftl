@@ -143,7 +143,9 @@
   <#if typeRefType != "CREF"><#continue></#if>
   <#assign leftAttr = typeObj.getLeftAttributeFromReference()>
   <#assign rightAttr = typeObj.getRightAttributeFromReference()>
-  <#if obj.getAttribute(typeObj.variable)?? && obj.getAttribute(typeObj.variable).isLabelled("conjunction")>
+  <#if obj.getAttribute(typeObj.variable)?? && 
+       obj.getAttribute(typeObj.variable).isLabelled("conjunction") &&
+       obj.getAttribute(typeObj.variable).getLabelledOption("conjunction","source_object")??>
     <#-- conjunction关联走这里 -->
     <#assign aggregateAttr = obj.getAttribute(typeObj.variable)> 
     <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>

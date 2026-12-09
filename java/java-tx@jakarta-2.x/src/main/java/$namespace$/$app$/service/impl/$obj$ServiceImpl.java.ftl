@@ -1,6 +1,5 @@
 <#import '/$/modelbase.ftl' as modelbase>
 <#import '/$/modelbase4java.ftl' as modelbase4java>
-<#include "/$/dsa/graph.ftl">
 <#if license??>
 ${java.license(license)}
 </#if>
@@ -85,7 +84,7 @@ import <#if namespace??>${namespace}.</#if>${app.name}.dto.payload.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.dao.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.service.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.service.valid.*;
-<#if hasGraphMeta>
+<#if obj.isLabelled("graph")>
 import <#if namespace??>${namespace}.</#if>${java.nameNamespace(app.name)}.dsa.Graph;
 </#if>
 import <#if namespace??>${namespace}.</#if>${app.name}.util.*;
@@ -538,8 +537,8 @@ public class ${java.nameType(typeDef.name)}ServiceImpl extends QueryHandlerServi
     return retVal.getData().get(0);
   }
 </#list>  
-<#include "/$/impl/TreeServiceImpl.methods.ftl">
-<#include "/$/impl/GraphServiceImpl.methods.ftl">
+<#include "/$/impl/ServiceImpl.graph.ftl">
+<#include "/$/impl/ServiceImpl.tree.ftl">
 <#if obj.isLabelled("composite")>
 
   public List<${java.nameType(obj.name)}Query> aggregate${java.nameType(inflector.pluralize(obj.name))}(${java.nameType(obj.name)}Query query) throws ServiceException {

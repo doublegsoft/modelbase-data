@@ -1,6 +1,5 @@
 <#import '/$/modelbase.ftl' as modelbase>
 <#import '/$/modelbase4java.ftl' as modelbase4java>
-<#include "/$/dsa/graph.ftl">
 <#if license??>
 ${java.license(license)}
 </#if>
@@ -21,7 +20,7 @@ import java.sql.Timestamp;
 
 import <#if namespace??>${namespace}.</#if>${app.name}.poco.*;
 import <#if namespace??>${namespace}.</#if>${app.name}.dto.payload.*;
-<#if hasGraphMeta>
+<#if obj.isLabelled("graph")>
 import <#if namespace??>${namespace}.</#if>${java.nameNamespace(app.name)}.dsa.Graph;
 </#if>
 
@@ -217,42 +216,36 @@ public interface ${typename}Service {
 
   ${java.nameType(obj.name)}Query findHierarchical${java.nameType(obj.name)}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}) throws ServiceException;
 </#if>
-<#if hasGraphMeta>
-  <#assign vertexType = java.nameType(vertexObj.name) />
-  <#assign edgeType = java.nameType(edgeObj.name) />
-  <#assign objIdType = modelbase4java.type_attribute_primitive(idAttrs[0]) />
-  <#assign objIdParam = modelbase.get_attribute_sql_name(idAttrs[0]) />
+<#if obj.isLabelled("graph")>
 
   /**
    * 根据标识查询并组装【${modelbase.get_object_label(obj)}】的 Graph 对象。
    *
-   * @param ${objIdParam}
+   * @param ${modelbase.get_attribute_sql_name(idAttrs[0])}
    *        【${modelbase.get_attribute_label(idAttrs[0])}】
    *
-   * @return Graph<${typename}Query, ${vertexType}Query, ${edgeType}Query> 图对象
+   * @return Graph<${typename}Query, ${java.nameType(obj.getLabelledOption("graph", "vertex"))}Query, ${java.nameType(obj.getLabelledOption("graph", "edge"))}Query> 图对象
    *
    * @throws ServiceException
    *        发生任何错误，都抛出此类型异常
    */
-  Graph<${typename}Query, ${vertexType}Query, ${edgeType}Query> findTopological${typename}(${objIdType} ${objIdParam}) throws ServiceException;
+  Graph<${typename}Query, ${java.nameType(obj.getLabelledOption("graph", "vertex"))}Query, ${java.nameType(obj.getLabelledOption("graph", "edge"))}Query> findTopological${typename}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}) throws ServiceException;
 </#if>
-<#if hasInstanceMeta>
-  <#assign instObjType = java.nameType(instObj.name) />
-  <#assign instVertexType = java.nameType(instVertexObj.name) />
-  <#assign instEdgeType = java.nameType(instEdgeObj.name) />
+<#if obj.getLabelledOption("graph", "instance")??>
+  <#assign instObj = model.findObjectByName(obj.getLabelledOption("graph", "instance"))>
 
   /**
    * 根据当前模板图标识，实例化生成并保存【${modelbase.get_object_label(instObj)}】的 Graph 对象。
    *
-   * @param ${objIdParam}
+   * @param ${modelbase.get_attribute_sql_name(idAttrs[0])}
    *        【${modelbase.get_attribute_label(idAttrs[0])}】
    *
-   * @return Graph<${instObjType}Query, ${instVertexType}Query, ${instEdgeType}Query> 新建的实例图对象
+   * @return Graph<${java.nameType(instObj.name)}Query, ${java.nameType(instObj.getLabelledOption("graph", "vertex"))}Query, ${java.nameType(instObj.getLabelledOption("graph", "edge"))}Query> 新建的实例图对象
    *
    * @throws ServiceException
    *        发生任何错误，都抛出此类型异常
    */
-  Graph<${instObjType}Query, ${instVertexType}Query, ${instEdgeType}Query> createTopological${instObjType}(${objIdType} ${objIdParam}) throws ServiceException;
+  Graph<${java.nameType(instObj.name)}Query, ${java.nameType(instObj.getLabelledOption("graph", "vertex"))}Query, ${java.nameType(instObj.getLabelledOption("graph", "edge"))}Query> createTopological${java.nameType(obj.getLabelledOption("graph", "instance"))}(${modelbase4java.type_attribute_primitive(idAttrs[0])} ${modelbase.get_attribute_sql_name(idAttrs[0])}) throws ServiceException;
 </#if>
 <#if obj.isLabelled("composite")>
 

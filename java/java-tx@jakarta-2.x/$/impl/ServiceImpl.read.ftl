@@ -85,7 +85,8 @@
       <#assign rightAttr = typeObj.getRightAttributeFromReference()>
       <#--  <#if !modelbase.get_aggregate_attribute(obj, leftAttr.parent.name)??><#continue></#if>  -->
       <#assign aggregateAttr = obj.getAttribute(typeObj.variable)> 
-      <#if aggregateAttr.isLabelled("conjunction")><#-- conj对象关联 -->
+      <#if aggregateAttr.isLabelled("conjunction") &&
+           aggregateAttr.getLabelledOption("conjunction","source_object")??><#-- conj对象关联 -->
         <#assign sourceObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","source_object"))>
         <#assign sourceAttr = sourceObj.getAttribute(aggregateAttr.getLabelledOption("conjunction","source_attribute"))>
         <#assign conjObj = model.findObjectByName(aggregateAttr.getLabelledOption("conjunction","target_object"))>

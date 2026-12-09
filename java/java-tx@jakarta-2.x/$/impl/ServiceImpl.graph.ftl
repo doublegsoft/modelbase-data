@@ -8,17 +8,64 @@
       <#if sAttr.name == dAttr.name
           && sAttr.type.name == dAttr.type.name
           && !(dAttr.identifiable!false) && !(dAttr.primary!false) && dAttr.name != "id"
-          && !(model.findObjectByName(dAttr.type.name)??)>
-${indent}${dstVar}.set${java.nameType(dAttr.name)}(${srcVar}.${modelbase4java.name_getter(sAttr)}());
+          && !(model.findObjectByName(dAttr.type.name)??)
+          && !dAttr.type.collection>
+${indent}${dstVar}.${modelbase4java.name_setter(dAttr)}(${srcVar}.${modelbase4java.name_getter(sAttr)}());
       </#if>
     </#list>
   </#list>
 </#macro>
-
 <#------------->
 <#-- 图状型态 -->
 <#------------->
 <#if obj.isLabelled("graph")>
+  <#assign hasGraphMeta = false />
+  <#assign hasInstanceMeta = false />
+  <#assign graphOpts = obj.getLabelledOptions("graph") />
+  <#if graphOpts["vertex"]?? && graphOpts["edge"]??
+      && (model.findObjectByName(graphOpts["vertex"])??)
+      && (model.findObjectByName(graphOpts["edge"])??)>
+    <#assign vertexObj = model.findObjectByName(graphOpts["vertex"]) />
+    <#assign edgeObj = model.findObjectByName(graphOpts["edge"]) />
+    <#assign edgeVertexAttrs = [] />
+    <#assign edgeGraphAttr = "" />
+    <#list edgeObj.attributes as eAttr>
+      <#if eAttr.type.name == vertexObj.name><#assign edgeVertexAttrs = edgeVertexAttrs + [eAttr] /></#if>
+      <#if eAttr.type.name == obj.name><#assign edgeGraphAttr = eAttr /></#if>
+    </#list>
+    <#assign vertexIdAttrs = modelbase.get_id_attributes(vertexObj) />
+    <#assign vertexGraphAttr = "" />
+    <#list vertexObj.attributes as vAttr>
+      <#if vAttr.type.name == obj.name>
+        <#assign vertexGraphAttr = vAttr />
+        <#break>
+      </#if>
+    </#list>
+    <#if (vertexIdAttrs?size >= 1)>
+      <#assign vertexIdAttr = vertexIdAttrs?first />
+      <#assign hasGraphMeta = (edgeVertexAttrs?size >= 2) />
+    </#if>
+  </#if>
+  <#if graphOpts["instance"]?? && (model.findObjectByName(graphOpts["instance"])??)>
+    <#assign instObj = model.findObjectByName(graphOpts["instance"]) />
+    <#assign instGraphOpts = instObj.getLabelledOptions("graph") />
+    <#if instGraphOpts["vertex"]?? && instGraphOpts["edge"]??
+        && (model.findObjectByName(instGraphOpts["vertex"])??)
+        && (model.findObjectByName(instGraphOpts["edge"])??)>
+      <#assign instIdAttrs = modelbase.get_id_attributes(instObj) />
+      <#assign instVertexObj = model.findObjectByName(instGraphOpts["vertex"]) />
+      <#assign instEdgeObj = model.findObjectByName(instGraphOpts["edge"]) />
+      <#assign instVertexIdAttrs = modelbase.get_id_attributes(instVertexObj) />
+      <#assign instEdgeVertexAttrs = [] />
+      <#list instEdgeObj.attributes as ieAttr>
+        <#if ieAttr.type.name == instVertexObj.name><#assign instEdgeVertexAttrs = instEdgeVertexAttrs + [ieAttr] /></#if>
+      </#list>
+      <#if (instIdAttrs?size >= 1) && (instVertexIdAttrs?size >= 1) && (instEdgeVertexAttrs?size >= 2)>
+        <#assign instIdAttr = instIdAttrs?first />
+        <#assign hasInstanceMeta = true />
+      </#if>
+    </#if>
+  </#if>
   <#-- ================= 1. 解析当前 @graph 元数据 ================= -->
   <#assign graphOpts = obj.getLabelledOptions("graph") />
   <#assign vertexObj = model.findObjectByName(graphOpts["vertex"]) />
@@ -235,7 +282,7 @@ ${indent}${dstVar}.set${java.nameType(dAttr.name)}(${srcVar}.${modelbase4java.na
     <@copyScalarFields srcObj=obj srcVar="tplRoot" dstObj=instObj dstVar="instRoot" indent="    " />
     <#if instRootTplAttr?is_hash || instRootTplAttr?is_hash_ex>
     instRoot.${modelbase4java.name_setter(instRootTplAttr)}(tplRoot.${modelbase4java.name_getter(idAttrs[0])}());
-    instRoot.set${java.nameType(instRootTplAttr.name)}(tplRoot);
+    <#--  instRoot.set${java.nameType(instRootTplAttr.name)}(tplRoot);  -->
     </#if>
     <#if instObj.name != obj.name>
     instRoot = ${instObjVar}Service.save${instObjType}(instRoot);
@@ -251,11 +298,11 @@ ${indent}${dstVar}.set${java.nameType(dAttr.name)}(${srcVar}.${modelbase4java.na
       <@copyScalarFields srcObj=vertexObj srcVar="tplV" dstObj=instVertexObj dstVar="instV" indent="      " />
       <#if instVertexGraphAttr?is_hash || instVertexGraphAttr?is_hash_ex>
       instV.${modelbase4java.name_setter(instVertexGraphAttr)}(instRoot.${modelbase4java.name_getter(instIdAttr)}());
-      instV.set${java.nameType(instVertexGraphAttr.name)}(instRoot);
+      <#--  instV.set${java.nameType(instVertexGraphAttr.name)}(instRoot);  -->
       </#if>
       <#if instVertexTplAttr?is_hash || instVertexTplAttr?is_hash_ex>
       instV.${modelbase4java.name_setter(instVertexTplAttr)}(tplV.${modelbase4java.name_getter(vertexIdAttr)}());
-      instV.set${java.nameType(instVertexTplAttr.name)}(tplV);
+      <#--  instV.set${java.nameType(instVertexTplAttr.name)}(tplV);  -->
       </#if>
       instV = ${instVertexVar}Service.save${instVertexType}(instV);
       vertexMapping.put(tplV.${modelbase4java.name_getter(vertexIdAttr)}(), instV);
@@ -271,15 +318,15 @@ ${indent}${dstVar}.set${java.nameType(dAttr.name)}(${srcVar}.${modelbase4java.na
       ${instVertexType}Query instTo = vertexMapping.get(tplE.${modelbase4java.name_getter(toAttr)}());
       if (instFrom != null) {
         instE.${modelbase4java.name_setter(instFromAttr)}(instFrom.${modelbase4java.name_getter(instVertexIdAttr)}());
-        instE.set${java.nameType(instFromAttr.name)}(instFrom);
+        <#--  instE.set${java.nameType(instFromAttr.name)}(instFrom);  -->
       }
       if (instTo != null) {
         instE.${modelbase4java.name_setter(instToAttr)}(instTo.${modelbase4java.name_getter(instVertexIdAttr)}());
-        instE.set${java.nameType(instToAttr.name)}(instTo);
+        <#--  instE.set${java.nameType(instToAttr.name)}(instTo);  -->
       }
       <#if instEdgeGraphAttr?is_hash || instEdgeGraphAttr?is_hash_ex>
       instE.${modelbase4java.name_setter(instEdgeGraphAttr)}(instRoot.${modelbase4java.name_getter(instIdAttr)}());
-      instE.set${java.nameType(instEdgeGraphAttr.name)}(instRoot);
+      <#--  instE.set${java.nameType(instEdgeGraphAttr.name)}(instRoot);  -->
       </#if>
       <#if instEdgeTplAttr?is_hash || instEdgeTplAttr?is_hash_ex>
       instE.set${java.nameType(instEdgeTplAttr.name)}(tplE);
