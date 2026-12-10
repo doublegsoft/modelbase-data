@@ -188,7 +188,7 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
     <#elseif attr.type.name == "datetime" || attr.type.name == "date">
     Assert.assertTrue(isSameDate(foundQuery.${modelbase4java.name_getter(attr)}(), resavedFoundQuery.${modelbase4java.name_getter(attr)}()));
     <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
-    // TODO: JSON
+    // TODO: JSON 类型
     Assert.assertNotNull(resavedFoundQuery.${modelbase4java.name_getter(attr)}());
     <#else>
     Assert.assertEquals(foundQuery.${modelbase4java.name_getter(attr)}(), resavedFoundQuery.${modelbase4java.name_getter(attr)}());
@@ -216,6 +216,24 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
       </#if>
     </#if>
   </#list>
+
+    // 保存前要重置对象，规则如下：
+    // 1. 引用的对象有值，是会参与保存的
+    // 2. 引用关系要用基本类型的属性去处理
+    <#if modelbase.is_aggregate_like(obj)>
+      <#list obj.attributes as attr>
+        <#if attr.type.collection>
+          <#assign collObj = model.findObjectByName(attr.type.componentType.name)>
+    for (${java.nameType(collObj.name)}Query row : foundQuery.get${java.nameType(attr.name)}()) {
+          <#list collObj.attributes as collAttr>
+            <#if collAttr.type.custom>
+      row.set${java.nameType(collAttr.name)}(null);
+            </#if>
+          </#list>
+    }
+        </#if>
+      </#list>
+    </#if>
 
     ${java.nameType(obj.name)}Query resavedQuery = service.save${java.nameType(obj.name)}(foundQuery);
     Assert.assertNotNull(resavedQuery);

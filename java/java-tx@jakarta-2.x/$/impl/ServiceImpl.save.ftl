@@ -186,6 +186,8 @@
       <#else>
         <#assign aggAttrRefObj = model.findObjectByName(aggRefAttr.type.name)>
         <#assign aggAttrRefObjIdAttr = aggAttrRefObj.getIdentifiableAttribute()>
+         <#-- TODO: 这个conj不能是聚合对象的属性，conj不是单纯的conj，而是value作为conj -->
+        <#if !modelbase.get_aggregate_attribute(obj, conjObj.name)??>
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
       ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
@@ -196,6 +198,7 @@
         </#if>
       ${java.nameVariable(conjObj.name)}Service.save${java.nameType(conjObj.name)}(${java.nameVariable(conjObj.name)}Query);
     }
+        </#if>
       </#if> <#-- if aggRefAttr.type.collection -->
     </#if> <#-- if modelbase.get_aggregate_attribute(obj, sourceObj.name)?? -->
   </#if>
@@ -228,7 +231,7 @@
     for (${collTypeName}Query row : ${collVar}Queries) {
       for (${java.nameType(innerTypeObj.name)}Query item : ${java.nameVariable(innerTypeObj.variable)}Queries) {
         if (item.${modelbase4java.name_getter(innerTypeObj.identifiableAttribute)}().equals(row.${modelbase4java.name_getter(collAttr)}())) {
-          row.set${java.nameType(collAttr.name)}(item);
+          <#--  row.set${java.nameType(collAttr.name)}(item);  -->
           break;
         }
       }
