@@ -183,6 +183,9 @@
       }
         <#--  </#if>  -->
     }
+      <#elseif obj.getAttribute(typeObj.variable).isLabelled("conjunction") &&
+               obj.getAttribute(typeObj.variable).getLabelledOption("conjunction","object")??>
+    // TODO: 什么也不做
       <#else>
         <#assign aggAttrRefObj = model.findObjectByName(aggRefAttr.type.name)>
         <#assign aggAttrRefObjIdAttr = aggAttrRefObj.getIdentifiableAttribute()>
@@ -201,6 +204,10 @@
         </#if>
       </#if> <#-- if aggRefAttr.type.collection -->
     </#if> <#-- if modelbase.get_aggregate_attribute(obj, sourceObj.name)?? -->
+  <#elseif obj.getAttribute(typeObj.variable)?? && 
+           obj.getAttribute(typeObj.variable).isLabelled("conjunction") &&
+           obj.getAttribute(typeObj.variable).getLabelledOption("conjunction","object")??>
+    // 留在这里
   </#if>
   <#--  <#else>  -->
     <#-- 直接关联走这里 -->
@@ -238,6 +245,8 @@
     }
       </#list>
     </#list>
+    <#if !obj.getAttribute(typeObj.variable)?? ||
+         !obj.getAttribute(typeObj.variable).getLabelledOption("conjunction","object")??>
     if (${collVar}Queries != null) {
       <#-- 1. 查询库里现有子集合（根对象已存在时才查库） -->
       java.util.Map<${modelbase4java.type_attribute_primitive(collIdAttr)}, ${collTypeName}Query> ${collVar}ExistingMap = new java.util.LinkedHashMap<>();
@@ -287,7 +296,7 @@
         ${collVar}Service.save${collTypeName}(insertRow);
       }
     }
-  <#--  </#if>  -->
+    </#if>
 </#list>
     return query;   
   }
