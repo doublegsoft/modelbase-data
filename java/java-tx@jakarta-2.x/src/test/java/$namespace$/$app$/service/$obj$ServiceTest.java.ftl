@@ -369,11 +369,37 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
 
   @Test(expected = ServiceException.class)
   public void test_99_save_and_throw() throws Exception {
+    clearData();
+    ${java.nameType(obj.name)}Service service = getContext().getBean(${java.nameType(obj.name)}Service.class);
+    ${java.nameType(obj.name)}Query toSaveQuery = test${java.nameType(obj.name)}();
 <#-- 利用【非空属性】置空来测试 -->
+<#assign foundRequiredAttr = false>
 <#if modelbase.is_aggregate_like(obj)>
+  <#list obj.attributes as attr>
+    <#if attr.type.custom>
+      <#assign refObj = model.findObjectByName(attr.type.name)>
+      <#list refObj.attributes as refObjAttr>
+        <#if !refObjAttr.constraint.nullable && !refObjAttr.constraint.defaultValue?? && !refObjAttr.identifiable && !refObjAttr.type.custom>
+          <#assign foundRequiredAttr = true>
+    toSaveQuery.get${java.nameType(attr.name)}().${modelbase4java.name_setter(refObjAttr)}(null);
+        </#if>
+      </#list>
+    </#if>
+  </#list>
 <#else>
+  <#list obj.attributes as attr>
+    <#if !attr.constraint.nullable && !attr.constraint.defaultValue?? && !attr.identifiable>
+      <#assign foundRequiredAttr = true>
+    toSaveQuery.${modelbase4java.name_setter(attr)}(null);
+    </#if>
+  </#list>
 </#if>
+<#if foundRequiredAttr>
+    ${java.nameType(obj.name)}Query savedQuery = service.save${java.nameType(obj.name)}(toSaveQuery);
+    Assert.fail("never be here");
+<#else>
     throw new ServiceException(500, "test_99_save_throw_error");
+</#if>
   }
 
 <@modelbase4java.print_test_obj attr={"name": obj.name} obj=obj is_aggregate_like=modelbase.is_aggregate_like(obj) />
