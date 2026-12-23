@@ -1,4 +1,4 @@
-  /**
+/**
    * 读取【${typeDef.label!""}】对象实例
    *
    * @param query
@@ -139,6 +139,7 @@
       for (${java.nameType(aggregateAttr.type.componentType.name)}Query row : query.get${java.nameType(aggregateAttr.name)}()) {
         ${java.nameVariable(typeObj.variable)}Query.add${java.nameType(modelbase.get_attribute_sql_name(collObjIdAttr))}(row.${modelbase4java.name_getter(collObjIdAttr)}());
       }
+      ${java.nameVariable(typeObj.variable)}Query.setLimit(-1);
       ${java.nameVariable(typeObj.variable)}Queries = ${java.nameVariable(typeObj.variable)}Service.find${java.nameType(inflector.pluralize(typeObj.name))}(${java.nameVariable(typeObj.variable)}Query).getData();
       retVal.from${java.nameType(typeObj.name)}Queries(${java.nameVariable(typeObj.variable)}Queries);
     }
@@ -147,6 +148,7 @@
     ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
     if (query.get${java.nameType(aggregateAttr.name)}() != null && query.get${java.nameType(aggregateAttr.name)}().${modelbase4java.name_getter(leftAttr)}() != null) {
       ${java.nameVariable(typeObj.variable)}Query.set${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(query.get${java.nameType(aggregateAttr.name)}().${modelbase4java.name_getter(leftAttr)}());
+      ${java.nameVariable(typeObj.variable)}Query.setLimit(-1);
       ${java.nameVariable(typeObj.variable)}Queries = ${java.nameVariable(typeObj.variable)}Service.find${java.nameType(inflector.pluralize(typeObj.name))}(${java.nameVariable(typeObj.variable)}Query).getData();
       retVal.from${java.nameType(typeObj.name)}Queries(${java.nameVariable(typeObj.variable)}Queries);
     }
@@ -155,11 +157,12 @@
       <#assign leftAttr = typeObj.getLeftAttributeFromReference()>
       <#assign rightAttr = typeObj.getRightAttributeFromReference()>
       <#-- 注意此处这个补丁 -->
-      <#if modelbase.match_aggregate_attribute(typeDef.definition, leftAttr)??>
+      <#if leftAttr.parent.name != typeDef.definition.name && modelbase.match_aggregate_attribute(typeDef.definition, leftAttr)??>
         <#assign leftAttr = modelbase.match_aggregate_attribute(typeDef.definition, leftAttr)>
       </#if>
     ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
     ${java.nameVariable(typeObj.variable)}Query.set${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(query.${modelbase4java.name_getter(leftAttr)}());
+    ${java.nameVariable(typeObj.variable)}Query.setLimit(-1);
     ${java.nameVariable(typeObj.variable)}Queries = ${java.nameVariable(typeObj.variable)}Service.find${java.nameType(inflector.pluralize(typeObj.name))}(${java.nameVariable(typeObj.variable)}Query).getData();
     retVal.from${java.nameType(typeObj.name)}Queries(${java.nameVariable(typeObj.variable)}Queries);
     </#if>

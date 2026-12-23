@@ -1,4 +1,4 @@
-  /**
+/**
    * 保存【${typeDef.label!""}】对象实例
    *
    * @param query
@@ -175,7 +175,7 @@
         ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(conjObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
         <#else>
         ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
-        ${java.nameType(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
+        ${java.nameVariable(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
         ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(conjAttr)}(row.${modelbase4java.name_getter(targetAttr)}());
         ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(modelbase.get_attribute_by_type(conjObj,collObj.name))}(item.${modelbase4java.name_getter(collObj.getIdentifiableAttribute())}());
         </#if>
@@ -194,7 +194,7 @@
     ${java.nameVariable(typeObj.variable)}Queries = query.to${java.nameType(typeObj.name)}Queries();
     for (${java.nameType(typeObj.name)}Query row : ${java.nameVariable(typeObj.variable)}Queries) {
       ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
-      ${java.nameType(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
+      ${java.nameVariable(conjObj.name)}Query.setDefaultValues(${java.nameVariable(conjObj.name)}Query, true);
       ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(aggRefAttr))}(${java.nameVariable(modelbase.get_attribute_by_type(conjObj, aggRefAttr.type.name).name)}Query.${modelbase4java.name_getter(aggAttrRefObjIdAttr)}());
         <#if modelbase.get_attribute_by_type(conjObj, typeObj.definition.name)??>
       ${java.nameVariable(conjObj.name)}Query.set${java.nameType(modelbase.get_attribute_sql_name(modelbase.get_attribute_by_type(conjObj, typeObj.definition.name)))}(row.${modelbase4java.name_getter(typeObj.definition.getIdentifiableAttribute())}());
@@ -213,6 +213,7 @@
     <#-- 直接关联走这里 -->
     <#assign collObj = model.findObjectByName(typeObj.definition.name)>
     <#assign collIdAttr = collObj.getIdentifiableAttribute()>
+    <#assign collIdAttrs = modelbase.get_id_attributes(collObj)![]>
     <#assign collVar = java.nameVariable(typeObj.variable)>
     <#assign collTypeName = java.nameType(typeObj.name)>
     <#assign collPluralName = java.nameType(inflector.pluralize(typeObj.name))>
@@ -228,23 +229,17 @@
         <#assign fkAttr = leftAttr>
       </#if>
     </#if>
-    <#-- 如果这个集合对象的属性中，非集合对象的属性引用了在这个方法中存在的 -->
-    ${collVar}Queries = query.to${collTypeName}Queries();
-    <#list collObj.attributes as collAttr>
-      <#if !collAttr.type.custom><#continue></#if>
-      <#list flow.types as innerTypeObj>
-        <#if !innerTypeObj.collection || innerTypeObj.name != collAttr.type.name><#continue></#if>
-    ${java.nameVariable(innerTypeObj.variable)}Queries = query.to${java.nameType(innerTypeObj.name)}Queries();
-    for (${collTypeName}Query row : ${collVar}Queries) {
-      for (${java.nameType(innerTypeObj.name)}Query item : ${java.nameVariable(innerTypeObj.variable)}Queries) {
-        if (item.${modelbase4java.name_getter(innerTypeObj.identifiableAttribute)}().equals(row.${modelbase4java.name_getter(collAttr)}())) {
-          <#--  row.set${java.nameType(collAttr.name)}(item);  -->
-          break;
-        }
-      }
-    }
+    <#-- 防止多主键子表的 collIdAttr 误取到指向父表的外键 fkAttr -->
+    <#if fkAttr?? && (collIdAttrs?size gt 1) && collIdAttr.name == fkAttr.name>
+      <#list collIdAttrs as candidateId>
+        <#if candidateId.name != fkAttr.name>
+          <#assign collIdAttr = candidateId>
+          <#break>
+        </#if>
       </#list>
-    </#list>
+    </#if>
+    ${collVar}Queries = query.to${collTypeName}Queries();
+    <#-- 已移除原未实现的空 for-break 循环（集合/ID 为 null 时会触发 NPE） -->
     <#if !obj.getAttribute(typeObj.variable)?? ||
          !obj.getAttribute(typeObj.variable).getLabelledOption("conjunction","object")??>
     if (${collVar}Queries != null) {
@@ -255,6 +250,7 @@
     <#if fkAttr?? && idAttrs?? && (idAttrs?size > 0)>
         ${collVar}FindCond.${modelbase4java.name_setter(fkAttr)}(query.get${java.nameType(modelbase.get_attribute_sql_name(idAttrs[0]))}());
     </#if>
+        ${collVar}FindCond.setLimit(-1);
         java.util.List<${collTypeName}Query> ${collVar}ExistingList = ${collVar}Service.find${collPluralName}(${collVar}FindCond).getData();
         if (${collVar}ExistingList != null) {
           for (${collTypeName}Query existingItem : ${collVar}ExistingList) {
@@ -268,6 +264,9 @@
       java.util.List<${collTypeName}Query> ${collVar}ToUpdate = new java.util.ArrayList<>();
 
       for (${collTypeName}Query row : ${collVar}Queries) {
+    <#if fkAttr?? && idAttrs?? && (idAttrs?size > 0)>
+        row.${modelbase4java.name_setter(fkAttr)}(query.get${java.nameType(modelbase.get_attribute_sql_name(idAttrs[0]))}());
+    </#if>
         ${modelbase4java.type_attribute_primitive(collIdAttr)} rowId = row.${modelbase4java.name_getter(collIdAttr)}();
         ${collTypeName}Query existingRow = (rowId != null) ? ${collVar}ExistingMap.remove(rowId) : null;
 
