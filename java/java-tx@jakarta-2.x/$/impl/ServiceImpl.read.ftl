@@ -10,6 +10,13 @@
     ${java.nameType(typeDef.name)}Query retVal = new ${java.nameType(typeDef.name)}Query();
     List<Map<String, Object>> results = null;
 <@print_variables flow />
+<#assign hasRootLookup = rootObj.isLabelled("composite")>
+<#list flow.sortTypes() as _typeObj>
+  <#assign _typeRefType = typeDef.getReferenceType(_typeObj)>
+  <#if _typeRefType == "SREF" || _typeRefType == "AREF">
+    <#assign hasRootLookup = true>
+  </#if>
+</#list>
 <#if rootObj.isLabelled("composite")>
     RowBounds rowBounds = new RowBounds(query.getStart(), 1);
     List<${java.nameType(rootObj.name)}Query> data = ${java.nameVariable(rootObj.name)}DataAccess.select${java.nameType(rootObj.name)}Query(query, rowBounds);
@@ -61,6 +68,9 @@
     ${java.nameVariable(typeObj.variable)}Query.set${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(query.${modelbase4java.name_getter(leftAttr, typeObj.variable)}());
     </#if>
     ${java.nameVariable(typeObj.variable)}Query = ${java.nameVariable(typeObj.variable)}Service.get${java.nameType(typeObj.name)}(${java.nameVariable(typeObj.variable)}Query);
+    if (${java.nameVariable(typeObj.variable)}Query == null) {
+      throw new ServiceException(404, "没有找到【${modelbase.get_object_label(obj)}】对象实例。");
+    }
     ${java.nameVariable(typeObj.definition.name)}Query = ${java.nameVariable(typeObj.variable)}Query;
     retVal.from${java.nameType(typeObj.name)}Query(${java.nameVariable(typeObj.variable)}Query);
   <#elseif typeRefType == "PREF">
@@ -70,12 +80,23 @@
     ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
     ${java.nameVariable(typeObj.variable)}Query.set${java.nameType(modelbase.get_attribute_sql_name(rightAttr))}(query.${modelbase4java.name_getter(leftAttr)}());
     ${java.nameVariable(typeObj.variable)}Query = ${java.nameVariable(typeObj.variable)}Service.get${java.nameType(typeObj.name)}(${java.nameVariable(typeObj.variable)}Query);
+      <#if !hasRootLookup>
+    if (${java.nameVariable(typeObj.variable)}Query == null) {
+      throw new ServiceException(404, "没有找到【${modelbase.get_object_label(obj)}】对象实例。");
+    }
+      </#if>
     retVal.set${java.nameType(typeObj.variable)}(${java.nameVariable(typeObj.variable)}Query);
+    query.set${java.nameType(typeObj.variable)}(${java.nameVariable(typeObj.variable)}Query);
     <#else>
       <#assign idAttr = modelbase.get_id_attributes(model.findObjectByName(typeObj.name))?first>
     ${java.nameVariable(typeObj.variable)}Query = new ${java.nameType(typeObj.name)}Query();
     ${java.nameVariable(typeObj.variable)}Query.${modelbase4java.name_setter(idAttr)}(query.get${java.nameType(typeObj.variable)}Id());
     ${java.nameVariable(typeObj.variable)}Query = ${java.nameVariable(typeObj.variable)}Service.get${java.nameType(typeObj.name)}(${java.nameVariable(typeObj.variable)}Query);
+      <#if !hasRootLookup>
+    if (${java.nameVariable(typeObj.variable)}Query == null) {
+      throw new ServiceException(404, "没有找到【${modelbase.get_object_label(obj)}】对象实例。");
+    }
+      </#if>
     retVal.set${java.nameType(typeObj.variable)}(${java.nameVariable(typeObj.variable)}Query);
     query.set${java.nameType(typeObj.variable)}(${java.nameVariable(typeObj.variable)}Query);
     </#if>
@@ -104,28 +125,32 @@
             <#assign collObj = model.findObjectByName(aggRefAttr.type.componentType.name)>
             <#assign collObjIdAttr = collObj.identifiableAttribute>
             <#assign conjObjCollAttr = modelbase.get_attribute_by_type(conjObj, collObj.name)>
-    ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
-    for (${java.nameType(collObj.name)}Query row : retVal.${modelbase4java.name_getter(aggRefAttr)}()) {
-      ${java.nameVariable(conjObj.name)}Query.add${java.nameType(modelbase.get_attribute_sql_name(conjObjCollAttr))}(row.${modelbase4java.name_getter(collObjIdAttr)}());
-    }
-    ${java.nameVariable(conjObj.name)}Query.setLimit(-1);
-    ${java.nameVariable(conjObj.name)}Queries = ${java.nameVariable(conjObj.name)}Service.find${java.nameType(inflector.pluralize(conjObj.name))}(${java.nameVariable(conjObj.name)}Query).getData();
-    for (${java.nameType(conjObj.name)}Query row : ${java.nameVariable(conjObj.name)}Queries) {
-      ${java.nameType(targetObj.name)}Query item = new ${java.nameType(targetObj.name)}Query();
-      item.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(conjObjCollAttr)}());
-      query.get${java.nameType(typeObj.variable)}().add(item);
+    if (retVal.${modelbase4java.name_getter(aggRefAttr)}() != null && !retVal.${modelbase4java.name_getter(aggRefAttr)}().isEmpty()) {
+      ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
+      for (${java.nameType(collObj.name)}Query row : retVal.${modelbase4java.name_getter(aggRefAttr)}()) {
+        ${java.nameVariable(conjObj.name)}Query.add${java.nameType(modelbase.get_attribute_sql_name(conjObjCollAttr))}(row.${modelbase4java.name_getter(collObjIdAttr)}());
+      }
+      ${java.nameVariable(conjObj.name)}Query.setLimit(-1);
+      ${java.nameVariable(conjObj.name)}Queries = ${java.nameVariable(conjObj.name)}Service.find${java.nameType(inflector.pluralize(conjObj.name))}(${java.nameVariable(conjObj.name)}Query).getData();
+      for (${java.nameType(conjObj.name)}Query row : ${java.nameVariable(conjObj.name)}Queries) {
+        ${java.nameType(targetObj.name)}Query item = new ${java.nameType(targetObj.name)}Query();
+        item.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(conjObjCollAttr)}());
+        query.get${java.nameType(typeObj.variable)}().add(item);
+      }
     }
           <#elseif aggRefAttr.type.custom> 
             <#assign refObj = model.findObjectByName(aggRefAttr.type.name)>
             <#assign refObjIdAttr = refObj.getIdentifiableAttribute()>
-    ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
-    ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(aggRefAttr)}(${java.nameVariable(refObj.name)}Query.${modelbase4java.name_getter(refObjIdAttr)}());
-    ${java.nameVariable(conjObj.name)}Query.setLimit(-1);
-    ${java.nameVariable(conjObj.name)}Queries = ${java.nameVariable(conjObj.name)}Service.find${java.nameType(inflector.pluralize(conjObj.name))}(${java.nameVariable(conjObj.name)}Query).getData();
-    for (${java.nameType(conjObj.name)}Query row : ${java.nameVariable(conjObj.name)}Queries) {
-      ${java.nameType(targetObj.name)}Query item = new ${java.nameType(targetObj.name)}Query();
-      item.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(conjAttr)}());
-      query.get${java.nameType(typeObj.variable)}().add(item);
+    if (${java.nameVariable(refObj.name)}Query != null && ${java.nameVariable(refObj.name)}Query.${modelbase4java.name_getter(refObjIdAttr)}() != null) {
+      ${java.nameVariable(conjObj.name)}Query = new ${java.nameType(conjObj.name)}Query();
+      ${java.nameVariable(conjObj.name)}Query.${modelbase4java.name_setter(aggRefAttr)}(${java.nameVariable(refObj.name)}Query.${modelbase4java.name_getter(refObjIdAttr)}());
+      ${java.nameVariable(conjObj.name)}Query.setLimit(-1);
+      ${java.nameVariable(conjObj.name)}Queries = ${java.nameVariable(conjObj.name)}Service.find${java.nameType(inflector.pluralize(conjObj.name))}(${java.nameVariable(conjObj.name)}Query).getData();
+      for (${java.nameType(conjObj.name)}Query row : ${java.nameVariable(conjObj.name)}Queries) {
+        ${java.nameType(targetObj.name)}Query item = new ${java.nameType(targetObj.name)}Query();
+        item.${modelbase4java.name_setter(targetAttr)}(row.${modelbase4java.name_getter(conjAttr)}());
+        query.get${java.nameType(typeObj.variable)}().add(item);
+      }
     }
           </#if>
         </#if>
