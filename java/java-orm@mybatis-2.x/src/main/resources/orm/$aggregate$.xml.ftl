@@ -15,6 +15,7 @@
     <#assign predicate = typeObj.reference.joinPredicates[0]>
     <#assign leftObj = predicate.leftObject>
     <#assign rightObj = predicate.rightObject>
+    <#if !rightObj.persistenceName??><#continue></#if><#-- composite对象没有persistence -->
     left join ${rightObj.persistenceName} ${modelbase.get_object_sql_alias(rightObj)}
     <#list typeObj.reference.joinPredicates as pred>
       <#assign leftAttr = pred.leftAttribute>

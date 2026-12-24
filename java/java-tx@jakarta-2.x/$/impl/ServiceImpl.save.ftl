@@ -211,7 +211,8 @@
   </#if>
   <#--  <#else>  -->
     <#-- 直接关联走这里 -->
-    <#assign collObj = model.findObjectByName(typeObj.definition.name)>
+  <#assign collObj = model.findObjectByName(typeObj.definition.name)>
+  <#if !collObj.isLabelled("composite")>
     <#assign collIdAttr = collObj.getIdentifiableAttribute()>
     <#assign collIdAttrs = modelbase.get_id_attributes(collObj)![]>
     <#assign collVar = java.nameVariable(typeObj.variable)>
@@ -296,6 +297,7 @@
       }
     }
     </#if>
+  </#if><#-- !typeObj.isLabelled("composite") -->
 </#list>
     return query;   
   }
