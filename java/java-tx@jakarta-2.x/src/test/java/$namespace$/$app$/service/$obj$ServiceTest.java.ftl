@@ -395,8 +395,7 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
   </#if>
 </#list>
 
-
+<#include "/$/test/ServiceTest.tree.ftl">
 <#include "/$/test/ServiceTest.graph.ftl">
-
 <#include "/$/test/ServiceTest.throw.ftl">
 }

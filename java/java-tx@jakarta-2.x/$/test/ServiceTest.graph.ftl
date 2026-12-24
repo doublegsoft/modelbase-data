@@ -55,7 +55,7 @@
   <#assign edgeVar = edgeType?uncap_first />
 
   @Test
-  public void test_31_graph_find_and_traverse() throws Exception {
+  public void test_51_graph_find_and_traverse() throws Exception {
     clearData();
     ${objType}Service service = getContext().getBean(${objType}Service.class);
     ${vertexType}Service ${vertexVar}Service = getContext().getBean(${vertexType}Service.class);
@@ -142,7 +142,7 @@
     <#assign instEdgeType = java.nameType(instEdgeObj.name) />
 
   @Test
-  public void test_32_graph_create_instance() throws Exception {
+  public void test_52_graph_create_instance() throws Exception {
     clearData();
     ${objType}Service service = getContext().getBean(${objType}Service.class);
     ${vertexType}Service ${vertexVar}Service = getContext().getBean(${vertexType}Service.class);
