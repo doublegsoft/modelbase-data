@@ -109,10 +109,12 @@
     if (!existing) {
   <#list typeDefObj.attributes as attr>
     <#if attr.constraint.domainType.name?starts_with("sequence")>
-      Integer maxSeq = ${java.nameVariable(typeDef.name)}DataAccess.selectMax${java.nameType(attr.name)}Of${java.nameType(typeDef.name)}(query);
-      maxSeq = maxSeq == null ? 0 : maxSeq;
-      maxSeq += 1;
-      ${java.nameVariable(typeDef.name)}.${modelbase4java.name_setter(attr)}(maxSeq);
+      if (query.${modelbase4java.name_getter(attr)}() == null) {
+        Integer maxSeq = ${java.nameVariable(typeDef.name)}DataAccess.selectMax${java.nameType(attr.name)}Of${java.nameType(typeDef.name)}(query);
+        maxSeq = maxSeq == null ? 0 : maxSeq;
+        maxSeq += 1;
+        ${java.nameVariable(typeDef.name)}.${modelbase4java.name_setter(attr)}(maxSeq);
+      }
     </#if>
   </#list>
   <#if idAttrs?size == 1 && !idAttrs[0].type.custom><#-- FIXME -->
