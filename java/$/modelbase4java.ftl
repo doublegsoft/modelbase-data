@@ -1879,13 +1879,13 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
   <#if modelbase.is_attribute_system(attr)><#continue></#if>
   <#if !modelbase.is_aggregate_like(obj) && attr.type.collection><#continue></#if>
   <#if attr.constraint.defaultValue??><#continue></#if>
+  <#if index == "">
+    <#local idx = 0>
+  <#else>
+    <#local idx = index?number>
+  </#if>
+  <#local idx += 1>
   <#if attr.name == "id">
-    <#if index == "">
-      <#local idx = 0>
-    <#else>
-      <#local idx = index?number>
-    </#if>
-    <#local idx += 1>
     <#if attr.type.name == "long" || attr.type.name == "id" || attr.constraint.domainType.name == "id" || attr.type.custom>
     retVal.${modelbase4java.name_setter(attr)}(${idx}L); 
     <#else>
@@ -1902,7 +1902,7 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
       <#local refObj = model.findObjectByName(attr.type.name)>
       <#local refObjIdAttr = modelbase.get_id_attributes(refObj)?first>
     <#--  retVal.${modelbase4java.name_setter(attr)}(Safe.safe${modelbase4java.type_attribute_primitive(attr)}(${modelbase4java.test_json_value(attr)}));  -->
-    retVal.${modelbase4java.name_setter(attr)}(1L);
+    retVal.${modelbase4java.name_setter(attr)}(${idx}L);
     </#if>
   <#elseif attr.type.collection>
     retVal.${modelbase4java.name_getter(attr)}().addAll(test${java.nameType(attr.name)}());  
@@ -1913,12 +1913,12 @@ ${""?left_pad(indent)}${java.nameVariable(obj.name)}DataAccess.updatePartial${ja
   <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
     retVal.${modelbase4java.name_setter(attr)}(new ${java.nameType(attr.type.objectName)}Query());
   <#elseif attr.constraint.domainType.name?starts_with("sequence")>
-    retVal.${modelbase4java.name_setter(attr)}(1);
+    retVal.${modelbase4java.name_setter(attr)}(${idx});
   <#elseif attr.isLabelled("reference") && attr.getLabelledOption("reference", "value") == "id">
     <#if attr.type.name == "long">
-    retVal.${modelbase4java.name_setter(attr)}(1L); 
+    retVal.${modelbase4java.name_setter(attr)}(${idx}L); 
     <#else>
-    retVal.${modelbase4java.name_setter(attr)}("1"); 
+    retVal.${modelbase4java.name_setter(attr)}("${idx}"); 
     </#if>
   <#else>
     retVal.${modelbase4java.name_setter(attr)}(Safe.safe${modelbase4java.type_attribute_primitive(attr)}(${modelbase4java.test_json_value(attr)}));
