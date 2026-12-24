@@ -54,11 +54,11 @@ import java.util.zip.ZipOutputStream;
  * 约定：所有以 {@code .ftl} 结尾的条目经 FreeMarker 渲染后去掉 {@code .ftl} 后缀写入压缩包；
  * 其余条目按原始字节原样打包。
  */
-public class DocxWriter {
+public class ${java.nameType(obj.name)}DocxWriter {
 
   private static final String FTL_SUFFIX = ".ftl";
 
-  private DocxWriter() {
+  private ${java.nameType(obj.name)}DocxWriter() {
   }
 
   // ---------------------------------------------------------------------------
@@ -148,7 +148,7 @@ public class DocxWriter {
    */
   public static void writeFromResources(String baseResourcePath, Object dataModel, OutputStream outputStream)
       throws IOException, TemplateException {
-    ClassLoader classLoader = DocxWriter.class.getClassLoader();
+    ClassLoader classLoader = ${java.nameType(obj.name)}DocxWriter.class.getClassLoader();
     List<String> entries = scanResourceEntries(classLoader, baseResourcePath);
     writeFromResources(
         classLoader,
@@ -176,7 +176,7 @@ public class DocxWriter {
       Object dataModel,
       OutputStream outputStream) throws IOException, TemplateException {
     writeFromResources(
-        DocxWriter.class.getClassLoader(),
+        ${java.nameType(obj.name)}DocxWriter.class.getClassLoader(),
         baseResourcePath,
         relativeEntries,
         dataModel,
