@@ -324,7 +324,7 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
   }
 
   @Test
-  public void test_21_save_full_and_find() throws Exception {
+  public void test_22_save_full_and_find() throws Exception {
     clearData();
     ${java.nameType(obj.name)}Service service = getContext().getBean(${java.nameType(obj.name)}Service.class);
     ${java.nameType(obj.name)}Query toSaveQuery = test${java.nameType(obj.name)}();
@@ -365,6 +365,118 @@ public class ${java.nameType(obj.name)}ServiceTest extends ServiceTestBase {
     </#if>
   </#list>
 </#if>    
+  }
+
+  @Test
+  public void test_23_save_without_id_and_find() throws Exception {
+    clearData();
+    ${java.nameType(obj.name)}Service service = getContext().getBean(${java.nameType(obj.name)}Service.class);
+    ${java.nameType(obj.name)}Query toSaveQuery = test${java.nameType(obj.name)}();
+<#if idAttrs?size == 1 && !idAttrs[0].type.custom && obj.isLabelled("persistence")>
+  <#list idAttrs as idAttr>
+    toSaveQuery.${modelbase4java.name_setter(idAttr)}(null);
+  </#list>
+<#elseif modelbase.is_aggregate_like(obj)>
+  <#-- 根对象主键不能被一对一引用 -->
+  <#assign attrRoot = obj.attributes[0]>
+  <#assign rootObj = model.findObjectByName(attrRoot.type.name)>
+  <#assign rootObjIdAttr = rootObj.getIdentifiableAttribute()>
+  <#assign existingOne2One = false>
+  <#assign existingMeta = false>
+  <#list obj.attributes as attr>
+    <#if attr?index == 0><#continue></#if>
+    <#if !attr.type.custom><#continue></#if>
+    <#assign refObj = model.findObjectByName(attr.type.name)>
+    <#list refObj.attributes as refObjAttr>
+      <#if refObjAttr.identifiable && refObjAttr.type.name == rootObj.name>
+        <#assign existingOne2One = true>
+        <#break>
+      </#if>
+    </#list>
+    <#if refObj.isLabelled("meta")>
+      <#assign existingMeta = true>
+      <#break>
+    </#if>
+  </#list>
+  <#if !existingOne2One && !existingMeta>
+    toSaveQuery.set${java.nameType(attrRoot.name)}Id(null);
+    <#list modelbase.get_id_attributes(rootObj) as idAttr>
+    toSaveQuery.get${java.nameType(attrRoot.name)}().${modelbase4java.name_setter(idAttr)}(null);
+    </#list>
+  </#if>
+</#if>
+
+    ${java.nameType(obj.name)}Query savedQuery = service.save${java.nameType(obj.name)}(toSaveQuery);
+    Assert.assertNotNull(savedQuery);
+<#if (obj.isLabelled("composite") && idAttrs?size > 0) || obj.isLabelled("persistence")>
+
+    // 验证全部非主键可持久化属性的值
+    ${java.nameType(obj.name)}Query toFindQuery = new ${java.nameType(obj.name)}Query();
+  <#list idAttrs as idAttr>
+    <#if idAttr.type.name == "datetime"><#continue></#if>
+    toFindQuery.${modelbase4java.name_setter(idAttr)}(savedQuery.${modelbase4java.name_getter(idAttr)}());
+  </#list>
+    Pagination<${java.nameType(obj.name)}Query> page = service.find${java.nameType(inflector.pluralize(obj.name))}(toFindQuery);
+    ${java.nameType(obj.name)}Query foundQuery = page.getData().get(0);
+
+  <#list obj.attributes as attr>
+    <#if modelbase.is_attribute_system(attr)><#continue></#if>
+    <#if attr.type.collection><#continue></#if>
+    <#if attr.constraint.defaultValue??><#continue></#if>
+    <#if attr.name?starts_with("parent")><#continue></#if>
+    <#if idAttrs?map(x -> x.name)?seq_contains(attr.name)><#continue></#if>
+    <#if attr.type.name == "number">
+    Assert.assertEquals(0, toSaveQuery.${modelbase4java.name_getter(attr)}().compareTo(foundQuery.${modelbase4java.name_getter(attr)}()));
+    <#elseif attr.type.name == "datetime" || attr.type.name == "date">
+    Assert.assertTrue(isSameDate(toSaveQuery.${modelbase4java.name_getter(attr)}(), foundQuery.${modelbase4java.name_getter(attr)}()));
+    <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
+    // TODO: JSON
+    Assert.assertNotNull(foundQuery.${modelbase4java.name_getter(attr)}());
+    <#else>
+    Assert.assertEquals(toSaveQuery.${modelbase4java.name_getter(attr)}(), foundQuery.${modelbase4java.name_getter(attr)}());
+    </#if>
+  </#list>
+<#elseif modelbase.is_aggregate_like(obj)>
+  <#assign attrRoot = obj.attributes[0]>
+  <#assign rootObj = model.findObjectByName(attrRoot.type.name)>
+  <#assign rootIdAttrs = modelbase.get_id_attributes(rootObj)>
+  <#assign rootObjIdAttr = rootIdAttrs?first>
+
+    ${java.nameType(obj.name)}Query toFindQuery = new ${java.nameType(obj.name)}Query();
+    ${java.nameType(rootObj.name)}Query toFind${java.nameType(attrRoot.name)} = new ${java.nameType(rootObj.name)}Query();
+    toFindQuery.set${java.nameType(attrRoot.name)}(toFind${java.nameType(attrRoot.name)});
+    toFind${java.nameType(attrRoot.name)}.${modelbase4java.name_setter(rootObjIdAttr)}(savedQuery.get${java.nameType(attrRoot.name)}Id());
+    Pagination<${java.nameType(obj.name)}Query> page = service.find${java.nameType(inflector.pluralize(obj.name))}(toFindQuery);
+    ${java.nameType(obj.name)}Query foundQuery = page.getData().get(0);
+
+    ${java.nameType(rootObj.name)}Query toSave${java.nameType(attrRoot.name)} = toSaveQuery.get${java.nameType(attrRoot.name)}();
+    ${java.nameType(rootObj.name)}Query found${java.nameType(attrRoot.name)} = foundQuery.get${java.nameType(attrRoot.name)}();
+  <#list rootObj.attributes as attr>
+    <#if modelbase.is_attribute_system(attr)><#continue></#if>
+    <#if attr.type.collection><#continue></#if>
+    <#if attr.constraint.defaultValue??><#continue></#if>
+    <#if attr.name?starts_with("parent")><#continue></#if>
+    <#if rootIdAttrs?map(x -> x.name)?seq_contains(attr.name)><#continue></#if>
+    <#if attr.type.name == "number">
+    Assert.assertEquals(0, toSave${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}().compareTo(found${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}()));
+    <#elseif attr.type.name == "datetime" || attr.type.name == "date">
+    Assert.assertTrue(isSameDate(toSave${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}(), found${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}()));
+    <#elseif attr.constraint.domainType.name?starts_with("{") && attr.constraint.domainType.name?ends_with("}")>
+    // TODO: JSON
+    Assert.assertNotNull(found${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}());
+    <#else>
+    Assert.assertEquals(toSave${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}(), found${java.nameType(attrRoot.name)}.${modelbase4java.name_getter(attr)}());
+    </#if>
+  </#list>
+  <#if !modelbase.is_aggregate_like(obj)>
+    <#list obj.attributes as attr>
+      <#if attr?index == 0><#continue></#if>
+      <#if attr.type.custom>
+    Assert.assertNotNull(foundQuery.get${java.nameType(attr.name)}());
+      </#if>
+    </#list>
+  </#if>
+</#if>
   }
 
 <@modelbase4java.print_test_obj attr={"name": obj.name} obj=obj is_aggregate_like=modelbase.is_aggregate_like(obj) />
